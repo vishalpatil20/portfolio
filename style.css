@@ -571,57 +571,54 @@ main, .site-footer {
 .hero-links a { transition: color var(--t-fast); }
 .hero-links a:hover { color: var(--text-primary); }
 
-/* Right Hero Panel (Cluster Spec) */
-.hero-panel {
-  padding: 0;
-  background: rgba(11, 14, 22, 0.88);
+/* Right Hero Panel (Anime Portrait Card) */
+.hero-avatar-card {
+  max-width: 380px;
+  width: 100%;
+  justify-self: end;
+  padding: 10px;
+  background: rgba(11, 14, 22, 0.85);
 }
 
-[data-theme="light"] .hero-panel {
-  background: #0f172a;
-  color: #f8fafc;
+[data-theme="light"] .hero-avatar-card {
+  background: #ffffff;
 }
 
-.panel-header {
+.avatar-frame {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: calc(var(--radius-lg) - 4px);
+  overflow: hidden;
+  background: #07090e;
+}
+
+.hero-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 400ms var(--ease);
+}
+
+.hero-avatar-card:hover .hero-avatar-img {
+  transform: scale(1.03);
+}
+
+.avatar-footer {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 11px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  align-items: center;
+  padding: 10px 6px 4px;
   font-family: var(--font-mono);
   font-size: 11.5px;
+  color: var(--text-muted);
 }
 
-.panel-dots { display: flex; gap: 6px; }
-.panel-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
-.panel-title { color: #94a3b8; }
-.panel-tag { color: var(--accent); font-size: 11px; }
-
-.panel-code {
-  padding: 20px;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.7;
-  overflow-x: auto;
-  color: #e2e8f0;
-}
-
-.c-muted { color: #64748b; }
-.c-key { color: #93c5fd; }
-.c-str { color: #a5f3fc; }
-.c-num { color: #fcd34d; }
-.c-bool { color: #c4b5fd; }
-.c-cmd { color: #38bdf8; }
-.c-ok { color: #10b981; font-weight: 700; }
-
-.panel-footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: #64748b;
+@media (max-width: 960px) {
+  .hero-avatar-card {
+    justify-self: start;
+    max-width: 320px;
+  }
 }
 
 /* Metric Strip */

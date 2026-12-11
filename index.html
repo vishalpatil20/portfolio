@@ -126,29 +126,14 @@
             </div>
           </div>
 
-          <!-- Right: Live Infrastructure Spec Card -->
-          <div class="hero-panel card hero-anim" style="--delay: 200ms">
-            <div class="panel-header">
-              <div class="panel-dots" aria-hidden="true">
-                <span></span><span></span><span></span>
-              </div>
-              <span class="panel-title">cluster-spec.tf</span>
-              <span class="panel-tag">GKE · Istio · Go</span>
+          <!-- Right: Anime Portrait Card -->
+          <div class="hero-avatar-card card hero-anim" style="--delay: 200ms">
+            <div class="avatar-frame">
+              <img src="assets/avatar-anime.jpg" alt="Vishal B Patil — Anime Portrait" class="hero-avatar-img" width="400" height="400">
             </div>
-            <pre class="panel-code"><code><span class="c-muted"># Declarative GKE + Go Auto-Healer</span>
-<span class="c-key">module</span> <span class="c-str">"prod_mesh"</span> {
-  source      = <span class="c-str">"./modules/gke-istio"</span>
-  region      = <span class="c-str">"asia-south1"</span>
-  autoscaling = { min = <span class="c-num">3</span>, max = <span class="c-num">24</span> }
-  canary_mesh = <span class="c-bool">true</span>
-}
-
-<span class="c-cmd">$</span> go run ./cmd/healer --watch=10s
-<span class="c-ok">✓</span> 10/10 nodes healthy · sla &lt;30s
-<span class="c-ok">✓</span> queue_latency_delta = -40%</code></pre>
-            <div class="panel-footer">
-              <span>Terraform · Prometheus · Grafana</span>
-              <span>Bangalore, IN</span>
+            <div class="avatar-footer">
+              <span>GKE · Terraform · Go</span>
+              <span>@vishalpatil20</span>
             </div>
           </div>
         </div>
