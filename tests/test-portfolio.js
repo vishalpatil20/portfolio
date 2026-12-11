@@ -81,11 +81,15 @@ try {
   const cmdkItems = cmdkModal.querySelectorAll('.cmdk-item');
   assert(cmdkItems.length === 8, `Command Palette has 8 clean commands (no chess commands)`);
 
-  // 7. Test Portal World ("Hello World") Transition
+  // 7. Test Portal World ("Hello World") & Back to Home Controls
   const avatarTrigger = document.getElementById('hero-avatar-trigger');
   const portalWorld = document.getElementById('portal-world');
   const portalExitBtn = document.getElementById('portal-exit-btn');
-  assert(avatarTrigger !== null && portalWorld !== null && portalExitBtn !== null, 'Portal trigger, world overlay, and exit button exist');
+  const portalTopBack = document.getElementById('portal-top-back');
+  assert(
+    avatarTrigger !== null && portalWorld !== null && portalExitBtn !== null && portalTopBack !== null,
+    'Portal trigger, world overlay, and both Back to Home buttons exist'
+  );
   assert(portalWorld.classList.contains('hidden'), 'Portal world starts hidden');
 
   avatarTrigger.dispatchEvent(new window.Event('click'));
@@ -94,7 +98,12 @@ try {
   assert(portalTitle && portalTitle.textContent.trim() === 'Hello World', 'Portal World displays Hello World');
 
   portalExitBtn.dispatchEvent(new window.Event('click'));
-  assert(!portalWorld.classList.contains('is-active'), 'Exit button closes Portal World');
+  assert(!portalWorld.classList.contains('is-active') && portalWorld.classList.contains('is-closing'), 'Primary Back to Home pill closes Portal World cleanly');
+
+  avatarTrigger.dispatchEvent(new window.Event('click'));
+  assert(portalWorld.classList.contains('is-active') && !portalWorld.classList.contains('is-closing'), 'Re-opening Portal World clears closing state');
+  portalTopBack.dispatchEvent(new window.Event('click'));
+  assert(!portalWorld.classList.contains('is-active') && portalWorld.classList.contains('is-closing'), 'Top-bar Home button closes Portal World cleanly');
 
   // 8. Test Contact Form Validation
   const contactForm = document.getElementById('contact-form');

@@ -104,7 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (copyBtnLabel) copyBtnLabel.textContent = 'Copied!';
       showToast('Email address copied to clipboard');
       setTimeout(() => {
-        if (copyBtnLabel) copyBtnLabel.textContent = 'Copy Email';
+        if (copyBtnLabel) copyBtnLabel.textContent = 'Copy';
       }, 2400);
     } catch (_) {}
     area.remove();
@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (copyBtnLabel) copyBtnLabel.textContent = 'Copied!';
           showToast('Email address copied to clipboard');
           setTimeout(() => {
-            if (copyBtnLabel) copyBtnLabel.textContent = 'Copy Email';
+            if (copyBtnLabel) copyBtnLabel.textContent = 'Copy';
           }, 2400);
         }).catch(() => fallbackCopy(email));
       } else {
@@ -244,6 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const avatarTrigger = document.getElementById('hero-avatar-trigger');
   const portalWorld = document.getElementById('portal-world');
   const portalExitBtn = document.getElementById('portal-exit-btn');
+  const portalTopBack = document.getElementById('portal-top-back');
   let portalCloseTimer = null;
   let portalTransitionId = 0;
 
@@ -258,8 +259,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const bottom = Math.max(0, vh - rect.bottom);
     const left = Math.max(0, rect.left);
 
-    const dx = Math.round((rect.left + rect.width / 2 - vw / 2) * 0.14);
-    const dy = Math.round((rect.top + rect.height / 2 - vh / 2) * 0.14);
+    const dx = Math.round((rect.left + rect.width / 2 - vw / 2) * 0.12);
+    const dy = Math.round((rect.top + rect.height / 2 - vh / 2) * 0.12);
 
     portalWorld.style.setProperty('--p-top', `${top}px`);
     portalWorld.style.setProperty('--p-right', `${right}px`);
@@ -277,7 +278,10 @@ document.addEventListener('DOMContentLoaded', () => {
       portalCloseTimer = null;
     }
 
-    syncPortalOrigin();
+    portalWorld.classList.remove('is-closing');
+    if (!document.body.classList.contains('portal-open')) {
+      syncPortalOrigin();
+    }
     portalWorld.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     void portalWorld.offsetWidth;
@@ -291,14 +295,15 @@ document.addEventListener('DOMContentLoaded', () => {
   function closePortalWorld() {
     if (!portalWorld) return;
     const currentId = ++portalTransitionId;
-    syncPortalOrigin();
     document.body.classList.remove('portal-open');
     portalWorld.classList.remove('is-active');
+    portalWorld.classList.add('is-closing');
     document.body.style.overflow = '';
 
     const finishClose = () => {
       if (currentId !== portalTransitionId) return;
       portalWorld.classList.add('hidden');
+      portalWorld.classList.remove('is-closing');
       portalCloseTimer = null;
       if (avatarTrigger && typeof avatarTrigger.focus === 'function') {
         avatarTrigger.focus({ preventScroll: true });
@@ -306,16 +311,17 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     portalWorld.addEventListener('transitionend', function onEnd(e) {
-      if (e.target !== portalWorld || e.propertyName !== 'clip-path') return;
+      if (e.target !== portalWorld || e.propertyName !== 'opacity') return;
       portalWorld.removeEventListener('transitionend', onEnd);
       finishClose();
     });
 
-    portalCloseTimer = setTimeout(finishClose, 520);
+    portalCloseTimer = setTimeout(finishClose, 380);
   }
 
   if (avatarTrigger) avatarTrigger.addEventListener('click', openPortalWorld);
   if (portalExitBtn) portalExitBtn.addEventListener('click', closePortalWorld);
+  if (portalTopBack) portalTopBack.addEventListener('click', closePortalWorld);
 
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
