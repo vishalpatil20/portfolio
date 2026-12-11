@@ -56,8 +56,9 @@ try {
     `Section order is Hero -> Projects -> Stack -> Journey -> Contact (${sectionIds.join(' -> ')})`
   );
 
-  // 4. Verify Logo, Hero CTA & Portrait
-  assert(document.querySelector('.logo-mark svg') !== null, 'Stylish SVG VP logo mark exists');
+  // 4. Verify Typographic Wordmark, Hero CTA & Portrait
+  assert(document.querySelector('.logo-mark') === null, 'VP icon box removed from navbar');
+  assert(document.querySelector('.wordmark') !== null, 'Editorial animated wordmark exists');
   assert(document.querySelector('.hero-avatar-img') !== null, 'Anime portrait exists in Hero');
   const heroBtns = document.querySelectorAll('.hero-actions a');
   assert(heroBtns.length === 1 && heroBtns[0].getAttribute('href') === '#projects', 'Hero has single primary Selected Work CTA (Get in Touch removed)');

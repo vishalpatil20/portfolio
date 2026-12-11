@@ -212,39 +212,57 @@ button { font-family: inherit; color: inherit; cursor: pointer; background: none
 .nav-logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
 }
 
-.logo-mark {
+.wordmark {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  align-items: baseline;
+  gap: 5px;
+  line-height: 1;
+  transition: letter-spacing 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.nav-logo:hover .logo-mark {
-  transform: scale(1.06) rotate(-2deg);
-}
-
-.logo-name {
+.wordmark-first {
   font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   background: linear-gradient(
     110deg,
     var(--text-primary) 0%,
-    var(--text-primary) 38%,
+    var(--text-primary) 36%,
     var(--accent) 50%,
-    var(--text-primary) 62%,
+    var(--text-primary) 64%,
     var(--text-primary) 100%
   );
   background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: logo-shimmer 4.8s ease-in-out infinite;
+  animation: logo-shimmer 5s ease-in-out infinite;
+}
+
+.wordmark-last {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+  transition: color 220ms ease;
+}
+
+.wordmark-dot {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-left: -3px;
+}
+
+.nav-logo:hover .wordmark-last {
+  color: var(--text-primary);
 }
 
 @keyframes logo-shimmer {
@@ -1159,7 +1177,7 @@ body.portal-open .site-header {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .logo-name, .avatar-pop-badge, .portal-glow { animation: none !important; }
+  .wordmark-first, .avatar-pop-badge, .portal-glow { animation: none !important; }
   .portal-world, .portal-topbar, .portal-content, .portal-eyebrow,
   .portal-title, .portal-subtitle, .portal-exit-btn, #main-content, .site-header {
     transition-duration: 160ms !important;
