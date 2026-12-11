@@ -51,12 +51,13 @@ try {
   assert(!htmlContent.includes('chess-engine.js'), 'chess-engine.js not loaded in index.html');
   assert(!htmlContent.includes('chess-audio.js'), 'chess-audio.js not loaded in index.html');
 
-  // 4. Verify Typography & Animation Hooks
+  // 4. Verify Typography, Hero Portrait & Clean Static UI
   assert(htmlContent.includes('Space+Grotesk'), 'Space Grotesk font loaded');
   assert(htmlContent.includes('JetBrains+Mono'), 'JetBrains Mono font loaded');
-  assert(document.getElementById('scroll-progress') !== null, 'Scroll progress bar exists');
-  const revealItems = document.querySelectorAll('[data-reveal]');
-  assert(revealItems.length >= 6, `Scroll reveal elements present (${revealItems.length})`);
+  assert(document.querySelector('.hero-avatar-img') !== null, 'Anime portrait image exists in Hero');
+  assert(document.querySelector('.hero-badge') === null, 'Hero badge removed');
+  assert(document.getElementById('bg-canvas') === null, 'Background canvas removed');
+  assert(document.getElementById('scroll-progress') === null, 'Scroll progress bar removed');
 
   // 5. Test Theme Toggling
   const themeToggle = document.getElementById('theme-toggle');
