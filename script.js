@@ -338,4 +338,60 @@ document.addEventListener('DOMContentLoaded', () => {
       closeCmdk();
     }
   });
+
+  // --------------------------------------------------------------------------
+  // 6. AMBIENT PARTICLE CANVAS
+  // --------------------------------------------------------------------------
+  const bgCanvas = document.getElementById('bg-canvas');
+  const ctx = bgCanvas && typeof bgCanvas.getContext === 'function' ? bgCanvas.getContext('2d') : null;
+
+  if (ctx && !reducedMotion && typeof requestAnimationFrame === 'function') {
+    let width = 0;
+    let height = 0;
+    const particles = [];
+    const COUNT = 28;
+
+    function resizeCanvas() {
+      width = bgCanvas.width = window.innerWidth;
+      height = bgCanvas.height = window.innerHeight;
+    }
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas, { passive: true });
+
+    for (let i = 0; i < COUNT; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.4 + 0.6,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: (Math.random() - 0.5) * 0.22,
+        a: Math.random() * 0.35 + 0.12
+      });
+    }
+
+    function renderParticles() {
+      ctx.clearRect(0, 0, width, height);
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const rgb = isLight ? '2, 132, 199' : '56, 189, 248';
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0) p.x = width;
+        else if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        else if (p.y > height) p.y = 0;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${p.a})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(renderParticles);
+    }
+
+    requestAnimationFrame(renderParticles);
+  }
 });

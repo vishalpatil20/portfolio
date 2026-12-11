@@ -29,11 +29,20 @@
   <!-- Scroll Reading Progress Bar -->
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
+  <!-- Ambient Animated Background (Orbs, Grid Beams & Particle Canvas) -->
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-beam bg-beam-1"></div>
+    <div class="bg-beam bg-beam-2"></div>
+    <canvas id="bg-canvas" class="bg-canvas"></canvas>
+  </div>
+
   <!-- Top Navigation -->
   <header class="site-header" id="header">
     <div class="nav-container">
       <a href="#hero" class="nav-logo" aria-label="Vishal B Patil Home">
-        <span class="logo-dot" aria-hidden="true"></span>
         <span class="logo-name">vishalpatil</span>
       </a>
 
@@ -80,10 +89,8 @@
 
     <!-- HERO SECTION -->
     <section class="hero-section" id="hero">
-      <div class="hero-aurora" aria-hidden="true"></div>
       <div class="container hero-container">
         <div class="hero-status hero-anim" style="--delay: 0ms">
-          <span class="status-dot" aria-hidden="true"></span>
           <span>Available for SRE &amp; Distributed Systems Roles · Bangalore, IN</span>
         </div>
 
