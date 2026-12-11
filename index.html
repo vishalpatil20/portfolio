@@ -109,16 +109,17 @@
             </div>
           </div>
 
-          <!-- Right: Anime Portrait Card -->
-          <div class="hero-avatar-card card">
+          <!-- Right: Interactive Anime Portrait Card -->
+          <button type="button" class="hero-avatar-card card" id="hero-avatar-trigger" aria-label="Click to enter another world">
             <div class="avatar-frame">
               <img src="assets/avatar-anime.jpg" alt="Vishal B Patil — Anime Portrait" class="hero-avatar-img" width="400" height="400">
+              <span class="avatar-pop-badge" aria-hidden="true">Click me ✦</span>
             </div>
             <div class="avatar-footer">
               <span>GKE · Terraform · Go</span>
               <span>@vishalpatil20</span>
             </div>
-          </div>
+          </button>
         </div>
 
         <!-- Clean Hairline-Divided Metric Strip -->
@@ -392,6 +393,21 @@
         <button type="button" class="cmdk-item" data-cmd="action:theme" role="option"><span>Toggle Dark / Light Theme</span><kbd>Theme</kbd></button>
         <button type="button" class="cmdk-item" data-cmd="action:copy-email" role="option"><span>Copy Email Address</span><kbd>Copy</kbd></button>
       </div>
+    </div>
+  </div>
+
+  <!-- Portal Transition & Different World Overlay -->
+  <div class="portal-world hidden" id="portal-world" role="dialog" aria-modal="true" aria-label="Alternate Dimension">
+    <div class="portal-backdrop" aria-hidden="true">
+      <div class="portal-ring portal-ring-1"></div>
+      <div class="portal-ring portal-ring-2"></div>
+      <div class="portal-glow"></div>
+    </div>
+    <div class="portal-content">
+      <span class="portal-eyebrow">DIMENSION // 02</span>
+      <h2 class="portal-title">Hello World</h2>
+      <p class="portal-subtitle">You crossed into the other side. Ready for whatever we build next.</p>
+      <button type="button" class="portal-exit-btn" id="portal-exit-btn">← Return to Portfolio</button>
     </div>
   </div>
 

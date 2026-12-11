@@ -81,7 +81,22 @@ try {
   const cmdkItems = cmdkModal.querySelectorAll('.cmdk-item');
   assert(cmdkItems.length === 8, `Command Palette has 8 clean commands (no chess commands)`);
 
-  // 7. Test Contact Form Validation
+  // 7. Test Portal World ("Hello World") Transition
+  const avatarTrigger = document.getElementById('hero-avatar-trigger');
+  const portalWorld = document.getElementById('portal-world');
+  const portalExitBtn = document.getElementById('portal-exit-btn');
+  assert(avatarTrigger !== null && portalWorld !== null && portalExitBtn !== null, 'Portal trigger, world overlay, and exit button exist');
+  assert(portalWorld.classList.contains('hidden'), 'Portal world starts hidden');
+
+  avatarTrigger.dispatchEvent(new window.Event('click'));
+  assert(!portalWorld.classList.contains('hidden') && portalWorld.classList.contains('is-active'), 'Clicking portrait opens Portal World');
+  const portalTitle = portalWorld.querySelector('.portal-title');
+  assert(portalTitle && portalTitle.textContent.trim() === 'Hello World', 'Portal World displays Hello World');
+
+  portalExitBtn.dispatchEvent(new window.Event('click'));
+  assert(!portalWorld.classList.contains('is-active'), 'Exit button closes Portal World');
+
+  // 8. Test Contact Form Validation
   const contactForm = document.getElementById('contact-form');
   const formStatus = document.getElementById('form-status');
   assert(contactForm !== null, 'Contact form exists');

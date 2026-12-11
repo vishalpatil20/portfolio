@@ -238,13 +238,50 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // --------------------------------------------------------------------------
+  // 5. PORTAL WORLD TRANSITION ("HELLO WORLD")
+  // --------------------------------------------------------------------------
+  const avatarTrigger = document.getElementById('hero-avatar-trigger');
+  const portalWorld = document.getElementById('portal-world');
+  const portalExitBtn = document.getElementById('portal-exit-btn');
+  let portalCloseTimer = null;
+
+  function openPortalWorld() {
+    if (!portalWorld) return;
+    if (portalCloseTimer) {
+      clearTimeout(portalCloseTimer);
+      portalCloseTimer = null;
+    }
+    portalWorld.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    void portalWorld.offsetWidth;
+    portalWorld.classList.add('is-active');
+  }
+
+  function closePortalWorld() {
+    if (!portalWorld) return;
+    portalWorld.classList.remove('is-active');
+    document.body.style.overflow = '';
+    portalCloseTimer = setTimeout(() => {
+      portalWorld.classList.add('hidden');
+      portalCloseTimer = null;
+    }, 680);
+  }
+
+  if (avatarTrigger) avatarTrigger.addEventListener('click', openPortalWorld);
+  if (portalExitBtn) portalExitBtn.addEventListener('click', closePortalWorld);
+
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (cmdkModal && !cmdkModal.classList.contains('hidden')) closeCmdk();
       else openCmdk();
-    } else if (e.key === 'Escape' && cmdkModal && !cmdkModal.classList.contains('hidden')) {
-      closeCmdk();
+    } else if (e.key === 'Escape') {
+      if (portalWorld && !portalWorld.classList.contains('hidden')) {
+        closePortalWorld();
+      } else if (cmdkModal && !cmdkModal.classList.contains('hidden')) {
+        closeCmdk();
+      }
     }
   });
 });
