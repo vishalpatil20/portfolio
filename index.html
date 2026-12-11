@@ -6,7 +6,7 @@
   <title>Vishal B Patil — Site Reliability &amp; Distributed Systems Engineer</title>
   <meta name="description" content="Portfolio of Vishal B Patil — Site Reliability Engineer specializing in Kubernetes (GKE), Terraform, Go infrastructure automation, and distributed systems.">
   <meta name="author" content="Vishal B Patil">
-  <meta name="theme-color" content="#08090a">
+  <meta name="theme-color" content="#07090e">
 
   <!-- Open Graph / Meta -->
   <meta property="og:type" content="website">
@@ -15,12 +15,12 @@
   <meta property="og:url" content="https://vishalpatil.dev/">
 
   <!-- Inline Monogram Favicon -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2308090a'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23f4f5f6' font-family='monospace' font-size='14' font-weight='700'>VP</text></svg>" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2307090e'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%2338bdf8' font-family='monospace' font-size='14' font-weight='700'>VP</text></svg>" type="image/svg+xml">
 
-  <!-- Google Fonts: Instrument Serif (Editorial), Inter (UI/Body), JetBrains Mono (Code/Metrics) -->
+  <!-- Google Fonts: Space Grotesk (Display), Inter (UI/Body), JetBrains Mono (Code/Metrics) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
@@ -29,7 +29,7 @@
   <!-- Scroll Reading Progress Bar -->
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
-  <!-- Ambient Animated Background (Orbs, Grid Beams & Particle Canvas) -->
+  <!-- Ambient Animated Background (Aurora Orbs, Grid, Beams & Constellation Canvas) -->
   <div class="bg-ambient" aria-hidden="true">
     <div class="bg-orb bg-orb-1"></div>
     <div class="bg-orb bg-orb-2"></div>
@@ -43,6 +43,7 @@
   <header class="site-header" id="header">
     <div class="nav-container">
       <a href="#hero" class="nav-logo" aria-label="Vishal B Patil Home">
+        <span class="logo-mark">VP</span>
         <span class="logo-name">vishalpatil</span>
       </a>
 
@@ -56,6 +57,7 @@
 
       <div class="nav-actions">
         <button type="button" class="cmdk-trigger" id="cmdk-trigger" aria-label="Open Command Palette" title="Command Palette (⌘K)">
+          <span class="cmdk-label">Search</span>
           <kbd class="cmdk-kbd">⌘K</kbd>
         </button>
 
@@ -90,33 +92,69 @@
     <!-- HERO SECTION -->
     <section class="hero-section" id="hero">
       <div class="container hero-container">
-        <div class="hero-status hero-anim" style="--delay: 0ms">
-          <span>Available for SRE &amp; Distributed Systems Roles · Bangalore, IN</span>
-        </div>
+        <div class="hero-grid">
+          <!-- Left: Headline & Actions -->
+          <div class="hero-copy">
+            <div class="hero-badge hero-anim" style="--delay: 0ms">
+              <span>Site Reliability &amp; Distributed Systems · Bangalore, IN</span>
+            </div>
 
-        <h1 class="hero-title hero-anim" style="--delay: 80ms">
-          Vishal B Patil — <span class="serif-accent">engineering resilient</span> cloud systems.
-        </h1>
+            <h1 class="hero-title hero-anim" style="--delay: 80ms">
+              Vishal B Patil
+            </h1>
 
-        <p class="hero-description hero-anim" style="--delay: 160ms">
-          Site Reliability &amp; Distributed Systems Engineer. I build auto-scaling Kubernetes platforms on GCP &amp; AWS, declarative Terraform infrastructure, and self-healing Go services.
-        </p>
+            <p class="hero-subtitle hero-anim" style="--delay: 140ms">
+              Engineering <span class="text-accent">resilient</span> cloud platforms &amp; self-healing infrastructure.
+            </p>
 
-        <div class="hero-actions hero-anim" style="--delay: 240ms">
-          <a href="#projects" class="btn btn-primary">
-            <span>Selected Work</span>
-            <span class="btn-arrow" aria-hidden="true">→</span>
-          </a>
-          <a href="#contact" class="btn btn-secondary">Get in Touch</a>
-          <div class="hero-links">
-            <a href="https://github.com/vishalpatil20" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-            <a href="https://linkedin.com/in/vishalpatil20" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-            <a href="mailto:vishal.b.patil.dev@gmail.com">Email</a>
+            <p class="hero-description hero-anim" style="--delay: 200ms">
+              I design auto-scaling Kubernetes clusters on GCP &amp; AWS, declarative Terraform infrastructure, and high-concurrency Go &amp; Java backend systems with sub-30s observability.
+            </p>
+
+            <div class="hero-actions hero-anim" style="--delay: 260ms">
+              <a href="#projects" class="btn btn-primary">
+                <span>Selected Work</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </a>
+              <a href="#contact" class="btn btn-secondary">Get in Touch</a>
+            </div>
+
+            <div class="hero-links hero-anim" style="--delay: 320ms">
+              <a href="https://github.com/vishalpatil20" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              <a href="https://linkedin.com/in/vishalpatil20" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+              <a href="mailto:vishal.b.patil.dev@gmail.com">vishal.b.patil.dev@gmail.com</a>
+            </div>
+          </div>
+
+          <!-- Right: Live Infrastructure Spec Card -->
+          <div class="hero-panel card hero-anim" style="--delay: 200ms">
+            <div class="panel-header">
+              <div class="panel-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="panel-title">cluster-spec.tf</span>
+              <span class="panel-tag">GKE · Istio · Go</span>
+            </div>
+            <pre class="panel-code"><code><span class="c-muted"># Declarative GKE + Go Auto-Healer</span>
+<span class="c-key">module</span> <span class="c-str">"prod_mesh"</span> {
+  source      = <span class="c-str">"./modules/gke-istio"</span>
+  region      = <span class="c-str">"asia-south1"</span>
+  autoscaling = { min = <span class="c-num">3</span>, max = <span class="c-num">24</span> }
+  canary_mesh = <span class="c-bool">true</span>
+}
+
+<span class="c-cmd">$</span> go run ./cmd/healer --watch=10s
+<span class="c-ok">✓</span> 10/10 nodes healthy · sla &lt;30s
+<span class="c-ok">✓</span> queue_latency_delta = -40%</code></pre>
+            <div class="panel-footer">
+              <span>Terraform · Prometheus · Grafana</span>
+              <span>Bangalore, IN</span>
+            </div>
           </div>
         </div>
 
         <!-- Clean Hairline-Divided Metric Strip -->
-        <div class="metrics-strip hero-anim" style="--delay: 320ms">
+        <div class="metrics-strip hero-anim" style="--delay: 360ms">
           <div class="metric-item">
             <span class="metric-num" data-count="50" data-suffix="+">50+</span>
             <span class="metric-label">Daily Workflows Stabilized</span>
@@ -141,30 +179,39 @@
     <section class="section" id="about">
       <div class="container">
         <div class="section-header" data-reveal>
-          <span class="section-tag">01</span>
-          <h2 class="section-title">Engineering <span class="serif-accent">Focus</span></h2>
+          <span class="section-tag">01 // FOCUS</span>
+          <h2 class="section-title">Engineering Focus</h2>
         </div>
 
         <div class="focus-grid">
-          <div class="focus-item" data-reveal style="--reveal-delay: 0ms">
-            <span class="focus-index">01.1</span>
+          <div class="focus-card card" data-reveal style="--reveal-delay: 0ms">
+            <div class="focus-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </div>
             <h3 class="focus-title">Self-Healing Infrastructure</h3>
             <p class="focus-text">Concurrent health-check agents in Go and automated container recovery systems that cut manual incident response by up to 70%.</p>
           </div>
-          <div class="focus-item" data-reveal style="--reveal-delay: 90ms">
-            <span class="focus-index">01.2</span>
+          <div class="focus-card card" data-reveal style="--reveal-delay: 90ms">
+            <div class="focus-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            </div>
             <h3 class="focus-title">Declarative GitOps &amp; IaC</h3>
             <p class="focus-text">Reproducible, auto-scaling GKE and AWS clusters provisioned with Terraform, Secret Manager, and Istio canary rollouts.</p>
           </div>
-          <div class="focus-item" data-reveal style="--reveal-delay: 180ms">
-            <span class="focus-index">01.3</span>
+          <div class="focus-card card" data-reveal style="--reveal-delay: 180ms">
+            <div class="focus-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
             <h3 class="focus-title">Deep Observability</h3>
             <p class="focus-text">End-to-end Prometheus and Grafana telemetry pipelines keeping critical incident detection SLA under 30 seconds.</p>
           </div>
         </div>
 
-        <div class="edu-strip" data-reveal>
-          <span class="edu-degree">B.E. in Information Science &amp; Engineering — The National Institute of Engineering, Mysuru</span>
+        <div class="edu-strip card" data-reveal>
+          <div>
+            <span class="edu-label">EDUCATION</span>
+            <p class="edu-degree">B.E. in Information Science &amp; Engineering — The National Institute of Engineering, Mysuru</p>
+          </div>
           <span class="edu-years">2021 – 2025</span>
         </div>
       </div>
@@ -174,12 +221,12 @@
     <section class="section" id="experience">
       <div class="container">
         <div class="section-header" data-reveal>
-          <span class="section-tag">02</span>
-          <h2 class="section-title">Production <span class="serif-accent">Experience</span></h2>
+          <span class="section-tag">02 // EXPERIENCE</span>
+          <h2 class="section-title">Production Experience</h2>
         </div>
 
         <div class="exp-list">
-          <article class="exp-row" data-reveal>
+          <article class="exp-row card" data-reveal>
             <div class="exp-meta">
               <span class="exp-date">Aug 2025 — May 2026</span>
               <span class="exp-company">Epicor · Bangalore</span>
@@ -193,7 +240,7 @@
             </div>
           </article>
 
-          <article class="exp-row" data-reveal style="--reveal-delay: 100ms">
+          <article class="exp-row card" data-reveal style="--reveal-delay: 100ms">
             <div class="exp-meta">
               <span class="exp-date">Feb 2025 — Aug 2025</span>
               <span class="exp-company">Epicor · Bangalore</span>
@@ -214,8 +261,8 @@
     <section class="section" id="projects">
       <div class="container">
         <div class="section-header" data-reveal>
-          <span class="section-tag">03</span>
-          <h2 class="section-title">Selected <span class="serif-accent">Projects</span></h2>
+          <span class="section-tag">03 // PROJECTS</span>
+          <h2 class="section-title">Selected Projects</h2>
         </div>
 
         <div class="projects-grid">
@@ -271,24 +318,24 @@
     <section class="section" id="skills">
       <div class="container">
         <div class="section-header" data-reveal>
-          <span class="section-tag">04</span>
-          <h2 class="section-title">Stack &amp; <span class="serif-accent">Tooling</span></h2>
+          <span class="section-tag">04 // STACK</span>
+          <h2 class="section-title">Stack &amp; Tooling</h2>
         </div>
 
-        <div class="stack-spec-grid">
-          <div class="stack-spec-row" data-reveal>
+        <div class="stack-grid">
+          <div class="stack-card card" data-reveal style="--reveal-delay: 0ms">
             <h3 class="stack-cat">Cloud &amp; Infrastructure</h3>
             <p class="stack-items">GCP (GKE, VPC, Secret Manager) · Terraform · Kubernetes &amp; Helm · Istio Service Mesh · AWS (EC2, S3, RDS, IAM) · Docker · GitHub Actions · Jenkins</p>
           </div>
-          <div class="stack-spec-row" data-reveal style="--reveal-delay: 60ms">
+          <div class="stack-card card" data-reveal style="--reveal-delay: 70ms">
             <h3 class="stack-cat">Languages &amp; Runtimes</h3>
             <p class="stack-items">Go (Golang) · Java · TypeScript · JavaScript (ES6+) · Bash / Linux Shell</p>
           </div>
-          <div class="stack-spec-row" data-reveal style="--reveal-delay: 120ms">
+          <div class="stack-card card" data-reveal style="--reveal-delay: 140ms">
             <h3 class="stack-cat">SRE &amp; Observability</h3>
             <p class="stack-items">Prometheus · Grafana · GCP Cloud Monitoring · Automated Alerting · Auto-Scaling · Root Cause Analysis · Performance Tuning</p>
           </div>
-          <div class="stack-spec-row" data-reveal style="--reveal-delay: 180ms">
+          <div class="stack-card card" data-reveal style="--reveal-delay: 210ms">
             <h3 class="stack-cat">Backend &amp; Data</h3>
             <p class="stack-items">RabbitMQ · Microservices · RESTful APIs · WebSockets · Redis · MySQL · MongoDB · Node.js · .NET · React</p>
           </div>
@@ -300,13 +347,14 @@
     <section class="section" id="contact">
       <div class="container">
         <div class="section-header" data-reveal>
-          <span class="section-tag">05</span>
-          <h2 class="section-title">Get in <span class="serif-accent">Touch</span></h2>
+          <span class="section-tag">05 // CONTACT</span>
+          <h2 class="section-title">Get in Touch</h2>
           <p class="section-subtitle">Open to Site Reliability, Cloud Infrastructure, and Distributed Systems roles.</p>
         </div>
 
         <div class="contact-layout" data-reveal>
-          <div class="contact-info-col">
+          <div class="contact-info-col card">
+            <h3 class="contact-card-title">Direct Channels</h3>
             <p class="contact-lead">
               Based in Bangalore, India. Reach out directly via email or send a message using the form.
             </p>

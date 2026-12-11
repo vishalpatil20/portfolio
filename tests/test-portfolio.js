@@ -52,7 +52,7 @@ try {
   assert(!htmlContent.includes('chess-audio.js'), 'chess-audio.js not loaded in index.html');
 
   // 4. Verify Typography & Animation Hooks
-  assert(htmlContent.includes('Instrument+Serif'), 'Instrument Serif font loaded');
+  assert(htmlContent.includes('Space+Grotesk'), 'Space Grotesk font loaded');
   assert(htmlContent.includes('JetBrains+Mono'), 'JetBrains Mono font loaded');
   assert(document.getElementById('scroll-progress') !== null, 'Scroll progress bar exists');
   const revealItems = document.querySelectorAll('[data-reveal]');

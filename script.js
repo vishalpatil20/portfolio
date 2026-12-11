@@ -340,7 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --------------------------------------------------------------------------
-  // 6. AMBIENT PARTICLE CANVAS
+  // 6. AMBIENT CONSTELLATION CANVAS
   // --------------------------------------------------------------------------
   const bgCanvas = document.getElementById('bg-canvas');
   const ctx = bgCanvas && typeof bgCanvas.getContext === 'function' ? bgCanvas.getContext('2d') : null;
@@ -349,7 +349,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let width = 0;
     let height = 0;
     const particles = [];
-    const COUNT = 28;
+    const COUNT = 40;
+    const MAX_DIST = 135;
 
     function resizeCanvas() {
       width = bgCanvas.width = window.innerWidth;
@@ -363,10 +364,10 @@ document.addEventListener('DOMContentLoaded', () => {
       particles.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: Math.random() * 1.4 + 0.6,
-        vx: (Math.random() - 0.5) * 0.22,
-        vy: (Math.random() - 0.5) * 0.22,
-        a: Math.random() * 0.35 + 0.12
+        r: Math.random() * 1.5 + 0.7,
+        vx: (Math.random() - 0.5) * 0.28,
+        vy: (Math.random() - 0.5) * 0.28,
+        a: Math.random() * 0.4 + 0.18
       });
     }
 
@@ -388,6 +389,22 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${rgb}, ${p.a})`;
         ctx.fill();
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j];
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < MAX_DIST) {
+            const lineAlpha = (1 - dist / MAX_DIST) * (isLight ? 0.08 : 0.14);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.strokeStyle = `rgba(${rgb}, ${lineAlpha})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
       }
       requestAnimationFrame(renderParticles);
     }
