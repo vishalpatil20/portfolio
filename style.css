@@ -358,12 +358,19 @@ button { cursor: pointer; background: none; border: none; }
 
 /* Right Hero Panel (Interactive Anime Portrait Card) */
 .hero-avatar-card {
+  position: relative;
   max-width: 380px;
   width: 100%;
   justify-self: end;
   padding: 10px;
   text-align: left;
   cursor: pointer;
+  overflow: visible;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease;
+}
+
+.hero-avatar-card:active {
+  transform: scale(0.985);
 }
 
 .avatar-frame {
@@ -384,34 +391,61 @@ button { cursor: pointer; background: none; border: none; }
 
 .avatar-pop-badge {
   position: absolute;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%) translateY(6px);
-  padding: 6px 14px;
+  top: 22px;
+  right: -14px;
+  z-index: 4;
+  padding: 7px 14px;
   border-radius: 9999px;
-  background: rgba(7, 9, 14, 0.88);
-  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: #0c1322;
+  border: 1px solid rgba(56, 189, 248, 0.6);
   color: #f4f6fb;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  opacity: 0;
   pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(56, 189, 248, 0.4);
+  animation: avatar-heartbeat 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.hero-avatar-card:hover .avatar-pop-badge,
-.hero-avatar-card:focus-visible .avatar-pop-badge {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
+[data-theme="light"] .avatar-pop-badge {
+  background: #0f172a;
+  color: #ffffff;
 }
 
-@media (hover: none) {
+.hero-avatar-card:hover .avatar-pop-badge {
+  border-color: #38bdf8;
+  transform: scale(1.06);
+  animation-play-state: paused;
+}
+
+@keyframes avatar-heartbeat {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(56, 189, 248, 0.45);
+  }
+  14% {
+    transform: scale(1.08);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 0 6px rgba(56, 189, 248, 0);
+  }
+  28% {
+    transform: scale(1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(56, 189, 248, 0.35);
+  }
+  42% {
+    transform: scale(1.06);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 0 8px rgba(56, 189, 248, 0);
+  }
+  58% {
+    transform: scale(1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+
+@media (max-width: 720px) {
   .avatar-pop-badge {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    right: 8px;
+    top: 16px;
   }
 }
 
@@ -606,16 +640,17 @@ button { cursor: pointer; background: none; border: none; }
 #main-content,
 .site-header {
   transition:
-    transform 640ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 640ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 640ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, filter;
 }
 
 body.portal-open #main-content,
 body.portal-open .site-header {
-  transform: scale(0.965);
-  opacity: 0.25;
-  filter: blur(6px);
+  transform: scale(0.96);
+  opacity: 0.22;
+  filter: blur(8px);
   pointer-events: none;
 }
 
@@ -641,8 +676,8 @@ body.portal-open .site-header {
   opacity: 0;
   clip-path: inset(var(--p-top) var(--p-right) var(--p-bottom) var(--p-left) round 12px);
   transition:
-    clip-path 480ms cubic-bezier(0.76, 0, 0.24, 1),
-    opacity 260ms cubic-bezier(0.4, 0, 1, 1) 160ms;
+    clip-path 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 280ms cubic-bezier(0.4, 0, 1, 1) 180ms;
   will-change: clip-path, opacity;
 }
 
@@ -650,8 +685,8 @@ body.portal-open .site-header {
   opacity: 1;
   clip-path: inset(0px 0px 0px 0px round 0px);
   transition:
-    clip-path 640ms cubic-bezier(0.76, 0, 0.24, 1),
-    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    clip-path 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .portal-backdrop {
