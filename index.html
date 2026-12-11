@@ -4,32 +4,36 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Vishal B Patil — Site Reliability &amp; Distributed Systems Engineer</title>
-  <meta name="description" content="Portfolio of Vishal B Patil — Site Reliability Engineer specializing in Kubernetes (GKE), Terraform, Go infrastructure automation, and distributed systems. Features an interactive in-browser FIDE chess engine.">
+  <meta name="description" content="Portfolio of Vishal B Patil — Site Reliability Engineer specializing in Kubernetes (GKE), Terraform, Go infrastructure automation, and distributed systems.">
   <meta name="author" content="Vishal B Patil">
   <meta name="theme-color" content="#08090a">
 
   <!-- Open Graph / Meta -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Vishal B Patil — Site Reliability &amp; Distributed Systems Engineer">
-  <meta property="og:description" content="Kubernetes, Terraform, GCP/AWS infrastructure automation, and distributed systems — featuring a live in-browser chess engine.">
+  <meta property="og:description" content="Kubernetes, Terraform, GCP/AWS infrastructure automation, and distributed systems.">
   <meta property="og:url" content="https://vishalpatil.dev/">
 
-  <!-- Favicon -->
-  <link rel="icon" href="pieces/Chess_nlt45.svg" type="image/svg+xml">
+  <!-- Inline Monogram Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2308090a'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23f4f5f6' font-family='monospace' font-size='14' font-weight='700'>VP</text></svg>" type="image/svg+xml">
 
-  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <!-- Google Fonts: Instrument Serif (Editorial), Inter (UI/Body), JetBrains Mono (Code/Metrics) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+  <!-- Scroll Reading Progress Bar -->
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
   <!-- Top Navigation -->
   <header class="site-header" id="header">
     <div class="nav-container">
       <a href="#hero" class="nav-logo" aria-label="Vishal B Patil Home">
+        <span class="logo-dot" aria-hidden="true"></span>
         <span class="logo-name">vishalpatil</span>
       </a>
 
@@ -37,7 +41,6 @@
         <a href="#about" class="nav-link">Focus</a>
         <a href="#experience" class="nav-link">Experience</a>
         <a href="#projects" class="nav-link">Projects</a>
-        <a href="#chess" class="nav-link">Chess</a>
         <a href="#skills" class="nav-link">Stack</a>
         <a href="#contact" class="nav-link">Contact</a>
       </nav>
@@ -77,21 +80,27 @@
 
     <!-- HERO SECTION -->
     <section class="hero-section" id="hero">
+      <div class="hero-aurora" aria-hidden="true"></div>
       <div class="container hero-container">
-        <div class="hero-status">
+        <div class="hero-status hero-anim" style="--delay: 0ms">
           <span class="status-dot" aria-hidden="true"></span>
           <span>Available for SRE &amp; Distributed Systems Roles · Bangalore, IN</span>
         </div>
 
-        <h1 class="hero-title">Vishal B Patil</h1>
+        <h1 class="hero-title hero-anim" style="--delay: 80ms">
+          Vishal B Patil — <span class="serif-accent">engineering resilient</span> cloud systems.
+        </h1>
 
-        <p class="hero-description">
-          Site Reliability &amp; Distributed Systems Engineer. I build resilient Kubernetes platforms on GCP/AWS, declarative Terraform infrastructure, and Go auto-healing systems—plus a zero-dependency FIDE chess engine running live below.
+        <p class="hero-description hero-anim" style="--delay: 160ms">
+          Site Reliability &amp; Distributed Systems Engineer. I build auto-scaling Kubernetes platforms on GCP &amp; AWS, declarative Terraform infrastructure, and self-healing Go services.
         </p>
 
-        <div class="hero-actions">
-          <a href="#projects" class="btn btn-primary">Explore Work</a>
-          <a href="#chess" class="btn btn-secondary">Play Chess Engine</a>
+        <div class="hero-actions hero-anim" style="--delay: 240ms">
+          <a href="#projects" class="btn btn-primary">
+            <span>Selected Work</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </a>
+          <a href="#contact" class="btn btn-secondary">Get in Touch</a>
           <div class="hero-links">
             <a href="https://github.com/vishalpatil20" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             <a href="https://linkedin.com/in/vishalpatil20" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
@@ -100,21 +109,21 @@
         </div>
 
         <!-- Clean Hairline-Divided Metric Strip -->
-        <div class="metrics-strip">
+        <div class="metrics-strip hero-anim" style="--delay: 320ms">
           <div class="metric-item">
-            <span class="metric-num">50+</span>
+            <span class="metric-num" data-count="50" data-suffix="+">50+</span>
             <span class="metric-label">Daily Workflows Stabilized</span>
           </div>
           <div class="metric-item">
-            <span class="metric-num">40%</span>
+            <span class="metric-num" data-count="40" data-suffix="%">40%</span>
             <span class="metric-label">Latency Reduction</span>
           </div>
           <div class="metric-item">
-            <span class="metric-num">5K+</span>
+            <span class="metric-num" data-count="5" data-suffix="K+">5K+</span>
             <span class="metric-label">Req/s Load Generated</span>
           </div>
           <div class="metric-item">
-            <span class="metric-num">&lt;30s</span>
+            <span class="metric-num" data-count="30" data-prefix="<" data-suffix="s">&lt;30s</span>
             <span class="metric-label">Alert &amp; Incident SLA</span>
           </div>
         </div>
@@ -124,27 +133,30 @@
     <!-- FOCUS & EDUCATION SECTION -->
     <section class="section" id="about">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header" data-reveal>
           <span class="section-tag">01</span>
-          <h2 class="section-title">Engineering Focus</h2>
+          <h2 class="section-title">Engineering <span class="serif-accent">Focus</span></h2>
         </div>
 
         <div class="focus-grid">
-          <div class="focus-item">
+          <div class="focus-item" data-reveal style="--reveal-delay: 0ms">
+            <span class="focus-index">01.1</span>
             <h3 class="focus-title">Self-Healing Infrastructure</h3>
             <p class="focus-text">Concurrent health-check agents in Go and automated container recovery systems that cut manual incident response by up to 70%.</p>
           </div>
-          <div class="focus-item">
+          <div class="focus-item" data-reveal style="--reveal-delay: 90ms">
+            <span class="focus-index">01.2</span>
             <h3 class="focus-title">Declarative GitOps &amp; IaC</h3>
             <p class="focus-text">Reproducible, auto-scaling GKE and AWS clusters provisioned with Terraform, Secret Manager, and Istio canary rollouts.</p>
           </div>
-          <div class="focus-item">
+          <div class="focus-item" data-reveal style="--reveal-delay: 180ms">
+            <span class="focus-index">01.3</span>
             <h3 class="focus-title">Deep Observability</h3>
             <p class="focus-text">End-to-end Prometheus and Grafana telemetry pipelines keeping critical incident detection SLA under 30 seconds.</p>
           </div>
         </div>
 
-        <div class="edu-strip">
+        <div class="edu-strip" data-reveal>
           <span class="edu-degree">B.E. in Information Science &amp; Engineering — The National Institute of Engineering, Mysuru</span>
           <span class="edu-years">2021 – 2025</span>
         </div>
@@ -154,13 +166,13 @@
     <!-- PRODUCTION EXPERIENCE SECTION -->
     <section class="section" id="experience">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header" data-reveal>
           <span class="section-tag">02</span>
-          <h2 class="section-title">Experience</h2>
+          <h2 class="section-title">Production <span class="serif-accent">Experience</span></h2>
         </div>
 
         <div class="exp-list">
-          <article class="exp-row">
+          <article class="exp-row" data-reveal>
             <div class="exp-meta">
               <span class="exp-date">Aug 2025 — May 2026</span>
               <span class="exp-company">Epicor · Bangalore</span>
@@ -174,7 +186,7 @@
             </div>
           </article>
 
-          <article class="exp-row">
+          <article class="exp-row" data-reveal style="--reveal-delay: 100ms">
             <div class="exp-meta">
               <span class="exp-date">Feb 2025 — Aug 2025</span>
               <span class="exp-company">Epicor · Bangalore</span>
@@ -194,28 +206,28 @@
     <!-- FEATURED PROJECTS SECTION -->
     <section class="section" id="projects">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header" data-reveal>
           <span class="section-tag">03</span>
-          <h2 class="section-title">Selected Projects</h2>
+          <h2 class="section-title">Selected <span class="serif-accent">Projects</span></h2>
         </div>
 
         <div class="projects-grid">
-          <article class="project-card card">
+          <article class="project-card card project-featured" data-reveal>
             <div class="project-top">
-              <span class="project-category">Cloud Infrastructure</span>
+              <span class="project-category">Cloud Infrastructure &amp; Service Mesh</span>
               <span class="project-status">Production</span>
             </div>
             <h3 class="project-title">CloudNative GKE Deployment Platform</h3>
             <p class="project-desc">
-              Terraform-automated GCP infrastructure deploying an auto-scaling GKE cluster with VPC subnets, Secret Manager, and Istio service mesh for zero-downtime canary releases.
+              Terraform-automated GCP infrastructure deploying an auto-scaling Google Kubernetes Engine (GKE) cluster with isolated VPC subnets, Secret Manager integration, and Istio service mesh for zero-downtime canary releases.
             </p>
             <div class="project-footer">
-              <span class="project-stack">Terraform · GCP · GKE · Istio · Helm</span>
+              <span class="project-stack">Terraform · GCP · GKE · Istio · Helm · GitHub Actions</span>
               <a href="https://github.com/vishalpatil20" target="_blank" rel="noopener noreferrer" class="link-btn">GitHub ↗</a>
             </div>
           </article>
 
-          <article class="project-card card">
+          <article class="project-card card" data-reveal style="--reveal-delay: 80ms">
             <div class="project-top">
               <span class="project-category">SRE &amp; Automation</span>
               <span class="project-status">Production</span>
@@ -230,7 +242,7 @@
             </div>
           </article>
 
-          <article class="project-card card">
+          <article class="project-card card" data-reveal style="--reveal-delay: 160ms">
             <div class="project-top">
               <span class="project-category">Distributed Systems</span>
               <span class="project-status">Production</span>
@@ -244,156 +256,32 @@
               <a href="https://github.com/vishalpatil20" target="_blank" rel="noopener noreferrer" class="link-btn">GitHub ↗</a>
             </div>
           </article>
-
-          <article class="project-card card">
-            <div class="project-top">
-              <span class="project-category">Browser Runtime</span>
-              <span class="project-status">Interactive</span>
-            </div>
-            <h3 class="project-title">FIDE Chess Rules Engine &amp; Minimax AI</h3>
-            <p class="project-desc">
-              Zero-dependency JavaScript FIDE chess engine with legal move validation, castling, en passant, alpha-beta Minimax AI, and procedural Web Audio synthesis.
-            </p>
-            <div class="project-footer">
-              <span class="project-stack">JavaScript · Minimax AI · Web Audio API</span>
-              <a href="#chess" class="link-btn">Play Live ↓</a>
-            </div>
-          </article>
         </div>
       </div>
     </section>
 
-    <!-- INTERACTIVE CHESS ARENA SECTION -->
-    <section class="section chess-section" id="chess">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-tag">04</span>
-          <h2 class="section-title">Interactive Chess Arena</h2>
-          <p class="section-subtitle">Play against the hand-built FIDE rules engine &amp; Minimax AI, or solve tactical puzzles.</p>
-        </div>
-
-        <div class="chess-arena-layout card">
-          <div class="chess-workbench">
-
-            <!-- Left: Board Stage -->
-            <div class="chess-stage">
-              <div class="player-bar" id="captured-tray-top">
-                <div class="player-info">
-                  <span class="player-avatar-dot black" aria-hidden="true"></span>
-                  <span class="player-title" id="player-name-top">AI Opponent</span>
-                </div>
-                <div class="captured-tray">
-                  <div class="captured-pieces-list" id="captured-black" aria-label="Captured black pieces"></div>
-                  <span class="material-diff" id="material-diff-black"></span>
-                </div>
-              </div>
-
-              <div class="board-wrapper">
-                <div class="chess-board" id="chess-board" role="grid" aria-label="FIDE Chess Board"></div>
-                <div class="board-overlay hidden" id="board-overlay">
-                  <div class="overlay-modal">
-                    <h3 id="overlay-title">Game Over</h3>
-                    <p id="overlay-text">The match has concluded.</p>
-                    <button type="button" class="btn btn-primary btn-sm" id="overlay-restart-btn">Play Again</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="player-bar" id="captured-tray-bottom">
-                <div class="player-info">
-                  <span class="player-avatar-dot white" aria-hidden="true"></span>
-                  <span class="player-title" id="player-name-bottom">You (White)</span>
-                </div>
-                <div class="captured-tray">
-                  <div class="captured-pieces-list" id="captured-white" aria-label="Captured white pieces"></div>
-                  <span class="material-diff" id="material-diff-white"></span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: Clean Controls & SAN Log -->
-            <div class="chess-workbench-sidebar">
-              <div class="chess-status-bar">
-                <div class="status-indicator-wrap" id="game-status-badge">
-                  <span class="status-pulse-light" aria-hidden="true"></span>
-                  <span id="status-text" class="status-text-live">White to move</span>
-                </div>
-                <div class="tactical-intel-banner" id="commentary-box">
-                  <span id="commentary-text">Make your opening move against the engine.</span>
-                </div>
-              </div>
-
-              <div class="chess-arena-toolbar">
-                <div class="toolbar-row">
-                  <div class="pill-group" role="radiogroup" aria-label="Game Mode">
-                    <button type="button" class="pill-btn active" id="mode-btn-ai" data-mode="ai" role="radio" aria-checked="true">Vs AI</button>
-                    <button type="button" class="pill-btn" id="mode-btn-puzzles" data-mode="puzzles" role="radio" aria-checked="false">Tactical Puzzles</button>
-                  </div>
-
-                  <div class="pill-group" id="ai-levels-group" role="radiogroup" aria-label="AI Difficulty">
-                    <button type="button" class="pill-btn level-pill active" id="diff-easy" data-level="easy" role="radio" aria-checked="true">Easy</button>
-                    <button type="button" class="pill-btn level-pill" id="diff-medium" data-level="medium" role="radio" aria-checked="false">Medium</button>
-                    <button type="button" class="pill-btn level-pill" id="diff-master" data-level="master" role="radio" aria-checked="false">Master</button>
-                  </div>
-
-                  <div class="hidden" id="puzzle-select-group">
-                    <select id="puzzle-select" class="select-field" aria-label="Select Chess Puzzle">
-                      <option value="scholars">Scholar's Mate (Easy)</option>
-                      <option value="opera">Morphy's Opera (Difficult)</option>
-                      <option value="backrank">Back-Rank Mate</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="toolbar-actions">
-                  <button type="button" class="tool-btn" id="flip-board-btn" title="Flip Board (F)" aria-label="Flip Board">Flip</button>
-                  <button type="button" class="tool-btn audio-toggle" id="audio-mute-btn" title="Toggle Sound (M)" aria-label="Toggle Sound" aria-pressed="false">
-                    <span class="audio-label">Sound</span>
-                  </button>
-                  <button type="button" class="tool-btn" id="hint-game-btn" title="Get Move Hint" aria-label="Get Hint">Hint</button>
-                  <button type="button" class="tool-btn" id="undo-game-btn" disabled title="Undo Move (U)" aria-label="Undo Move">Undo</button>
-                  <button type="button" class="tool-btn tool-btn-danger" id="reset-game-btn" title="Reset Board (R)" aria-label="Reset Board">Reset</button>
-                </div>
-              </div>
-
-              <div class="move-history-card">
-                <div class="history-card-header">
-                  <span class="history-label">MOVE LOG (SAN)</span>
-                  <span class="history-count" id="history-move-count">0 MOVES</span>
-                </div>
-                <div class="san-history-strip" id="san-history-strip" role="log" aria-live="polite">
-                  <span class="history-empty">No moves played yet.</span>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- STACK & TOOLING SECTION (Clean Spec Table — Zero Pill Wall) -->
+    <!-- STACK & TOOLING SECTION -->
     <section class="section" id="skills">
       <div class="container">
-        <div class="section-header">
-          <span class="section-tag">05</span>
-          <h2 class="section-title">Stack &amp; Tooling</h2>
+        <div class="section-header" data-reveal>
+          <span class="section-tag">04</span>
+          <h2 class="section-title">Stack &amp; <span class="serif-accent">Tooling</span></h2>
         </div>
 
         <div class="stack-spec-grid">
-          <div class="stack-spec-row">
+          <div class="stack-spec-row" data-reveal>
             <h3 class="stack-cat">Cloud &amp; Infrastructure</h3>
             <p class="stack-items">GCP (GKE, VPC, Secret Manager) · Terraform · Kubernetes &amp; Helm · Istio Service Mesh · AWS (EC2, S3, RDS, IAM) · Docker · GitHub Actions · Jenkins</p>
           </div>
-          <div class="stack-spec-row">
+          <div class="stack-spec-row" data-reveal style="--reveal-delay: 60ms">
             <h3 class="stack-cat">Languages &amp; Runtimes</h3>
             <p class="stack-items">Go (Golang) · Java · TypeScript · JavaScript (ES6+) · Bash / Linux Shell</p>
           </div>
-          <div class="stack-spec-row">
+          <div class="stack-spec-row" data-reveal style="--reveal-delay: 120ms">
             <h3 class="stack-cat">SRE &amp; Observability</h3>
             <p class="stack-items">Prometheus · Grafana · GCP Cloud Monitoring · Automated Alerting · Auto-Scaling · Root Cause Analysis · Performance Tuning</p>
           </div>
-          <div class="stack-spec-row">
+          <div class="stack-spec-row" data-reveal style="--reveal-delay: 180ms">
             <h3 class="stack-cat">Backend &amp; Data</h3>
             <p class="stack-items">RabbitMQ · Microservices · RESTful APIs · WebSockets · Redis · MySQL · MongoDB · Node.js · .NET · React</p>
           </div>
@@ -404,13 +292,13 @@
     <!-- CONTACT SECTION -->
     <section class="section" id="contact">
       <div class="container">
-        <div class="section-header">
-          <span class="section-tag">06</span>
-          <h2 class="section-title">Get In Touch</h2>
+        <div class="section-header" data-reveal>
+          <span class="section-tag">05</span>
+          <h2 class="section-title">Get in <span class="serif-accent">Touch</span></h2>
           <p class="section-subtitle">Open to Site Reliability, Cloud Infrastructure, and Distributed Systems roles.</p>
         </div>
 
-        <div class="contact-layout">
+        <div class="contact-layout" data-reveal>
           <div class="contact-info-col">
             <p class="contact-lead">
               Based in Bangalore, India. Reach out directly via email or send a message using the form.
@@ -463,32 +351,6 @@
 
   </main>
 
-  <!-- Interactive Pawn Promotion Popover Modal -->
-  <div class="promotion-modal-overlay hidden" id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-modal-title">
-    <div class="promotion-modal-card card">
-      <h3 class="promotion-title" id="promotion-modal-title">Promote Pawn</h3>
-      <p class="promotion-desc">Select a piece:</p>
-      <div class="promotion-choices" id="promotion-choices">
-        <button type="button" class="promo-choice-btn" id="promo-btn-q" data-promotion="q" aria-label="Promote to Queen">
-          <img src="pieces/Chess_qlt45.svg" alt="Queen" class="promo-piece-img" data-promo-piece="q">
-          <span>Queen</span>
-        </button>
-        <button type="button" class="promo-choice-btn" id="promo-btn-r" data-promotion="r" aria-label="Promote to Rook">
-          <img src="pieces/Chess_rlt45.svg" alt="Rook" class="promo-piece-img" data-promo-piece="r">
-          <span>Rook</span>
-        </button>
-        <button type="button" class="promo-choice-btn" id="promo-btn-b" data-promotion="b" aria-label="Promote to Bishop">
-          <img src="pieces/Chess_blt45.svg" alt="Bishop" class="promo-piece-img" data-promo-piece="b">
-          <span>Bishop</span>
-        </button>
-        <button type="button" class="promo-choice-btn" id="promo-btn-n" data-promotion="n" aria-label="Promote to Knight">
-          <img src="pieces/Chess_nlt45.svg" alt="Knight" class="promo-piece-img" data-promo-piece="n">
-          <span>Knight</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Raycast-Style Command Palette Modal (Cmd+K / Ctrl+K) -->
   <div class="cmdk-overlay hidden" id="cmdk-modal" role="dialog" aria-modal="true" aria-label="Command Palette">
     <div class="cmdk-dialog">
@@ -500,12 +362,10 @@
       <div class="cmdk-list" id="cmdk-list" role="listbox">
         <button type="button" class="cmdk-item active" data-cmd="jump:#hero" role="option"><span>Overview</span><kbd>Hero</kbd></button>
         <button type="button" class="cmdk-item" data-cmd="jump:#about" role="option"><span>Engineering Focus</span><kbd>01</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#experience" role="option"><span>Experience</span><kbd>02</kbd></button>
+        <button type="button" class="cmdk-item" data-cmd="jump:#experience" role="option"><span>Production Experience</span><kbd>02</kbd></button>
         <button type="button" class="cmdk-item" data-cmd="jump:#projects" role="option"><span>Selected Projects</span><kbd>03</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#chess" role="option"><span>Interactive Chess Arena</span><kbd>04</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="chess:puzzles" role="option"><span>Launch Chess Tactical Puzzles</span><kbd>♟</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#skills" role="option"><span>Stack &amp; Tooling</span><kbd>05</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#contact" role="option"><span>Contact</span><kbd>06</kbd></button>
+        <button type="button" class="cmdk-item" data-cmd="jump:#skills" role="option"><span>Stack &amp; Tooling</span><kbd>04</kbd></button>
+        <button type="button" class="cmdk-item" data-cmd="jump:#contact" role="option"><span>Get in Touch</span><kbd>05</kbd></button>
         <button type="button" class="cmdk-item" data-cmd="action:theme" role="option"><span>Toggle Dark / Light Theme</span><kbd>Theme</kbd></button>
         <button type="button" class="cmdk-item" data-cmd="action:copy-email" role="option"><span>Copy Email Address</span><kbd>Copy</kbd></button>
       </div>
@@ -518,14 +378,12 @@
   <!-- Site Footer -->
   <footer class="site-footer">
     <div class="container footer-container">
-      <span class="footer-copy">© 2026 Vishal B Patil · Zero-dependency architecture.</span>
+      <span class="footer-copy">© 2026 Vishal B Patil</span>
       <a href="#hero" class="back-to-top" aria-label="Back to Top">Top ↑</a>
     </div>
   </footer>
 
-  <!-- Core Scripts -->
-  <script src="chess-engine.js"></script>
-  <script src="chess-audio.js"></script>
+  <!-- Core Script -->
   <script src="script.js"></script>
 </body>
 </html>
