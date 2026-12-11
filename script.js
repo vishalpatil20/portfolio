@@ -245,27 +245,73 @@ document.addEventListener('DOMContentLoaded', () => {
   const portalWorld = document.getElementById('portal-world');
   const portalExitBtn = document.getElementById('portal-exit-btn');
   let portalCloseTimer = null;
+  let portalTransitionId = 0;
+
+  function syncPortalOrigin() {
+    if (!portalWorld || !avatarTrigger || typeof avatarTrigger.getBoundingClientRect !== 'function') return;
+    const rect = avatarTrigger.getBoundingClientRect();
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+
+    const top = Math.max(0, rect.top);
+    const right = Math.max(0, vw - rect.right);
+    const bottom = Math.max(0, vh - rect.bottom);
+    const left = Math.max(0, rect.left);
+
+    const dx = Math.round((rect.left + rect.width / 2 - vw / 2) * 0.14);
+    const dy = Math.round((rect.top + rect.height / 2 - vh / 2) * 0.14);
+
+    portalWorld.style.setProperty('--p-top', `${top}px`);
+    portalWorld.style.setProperty('--p-right', `${right}px`);
+    portalWorld.style.setProperty('--p-bottom', `${bottom}px`);
+    portalWorld.style.setProperty('--p-left', `${left}px`);
+    portalWorld.style.setProperty('--p-dx', `${dx}px`);
+    portalWorld.style.setProperty('--p-dy', `${dy}px`);
+  }
 
   function openPortalWorld() {
     if (!portalWorld) return;
+    portalTransitionId += 1;
     if (portalCloseTimer) {
       clearTimeout(portalCloseTimer);
       portalCloseTimer = null;
     }
+
+    syncPortalOrigin();
     portalWorld.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     void portalWorld.offsetWidth;
+    document.body.classList.add('portal-open');
     portalWorld.classList.add('is-active');
+    if (portalExitBtn && typeof portalExitBtn.focus === 'function') {
+      portalExitBtn.focus({ preventScroll: true });
+    }
   }
 
   function closePortalWorld() {
     if (!portalWorld) return;
+    const currentId = ++portalTransitionId;
+    syncPortalOrigin();
+    document.body.classList.remove('portal-open');
     portalWorld.classList.remove('is-active');
     document.body.style.overflow = '';
-    portalCloseTimer = setTimeout(() => {
+
+    const finishClose = () => {
+      if (currentId !== portalTransitionId) return;
       portalWorld.classList.add('hidden');
       portalCloseTimer = null;
-    }, 680);
+      if (avatarTrigger && typeof avatarTrigger.focus === 'function') {
+        avatarTrigger.focus({ preventScroll: true });
+      }
+    };
+
+    portalWorld.addEventListener('transitionend', function onEnd(e) {
+      if (e.target !== portalWorld || e.propertyName !== 'clip-path') return;
+      portalWorld.removeEventListener('transitionend', onEnd);
+      finishClose();
+    });
+
+    portalCloseTimer = setTimeout(finishClose, 520);
   }
 
   if (avatarTrigger) avatarTrigger.addEventListener('click', openPortalWorld);

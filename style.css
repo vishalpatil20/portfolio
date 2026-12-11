@@ -603,6 +603,22 @@ button { cursor: pointer; background: none; border: none; }
 .toast, .toast-msg { padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-secondary); border: 1px solid var(--border-hover); font-size: 13px; box-shadow: var(--shadow-lg); }
 
 /* PORTAL & DIFFERENT WORLD ("HELLO WORLD") --------------------------------- */
+#main-content,
+.site-header {
+  transition:
+    transform 640ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 640ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 640ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.portal-open #main-content,
+body.portal-open .site-header {
+  transform: scale(0.965);
+  opacity: 0.25;
+  filter: blur(6px);
+  pointer-events: none;
+}
+
 .portal-world {
   position: fixed;
   inset: 0;
@@ -611,67 +627,65 @@ button { cursor: pointer; background: none; border: none; }
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: radial-gradient(circle at 50% 45%, #0c162e 0%, #05070e 58%, #020307 100%);
+  background: radial-gradient(circle at 50% 42%, #0d1832 0%, #060911 58%, #020307 100%);
   color: #f4f6fb;
   overflow: hidden;
+
+  --p-top: 25vh;
+  --p-right: 15vw;
+  --p-bottom: 25vh;
+  --p-left: 55vw;
+  --p-dx: 0px;
+  --p-dy: 0px;
+
   opacity: 0;
-  clip-path: circle(0% at 72% 42%);
+  clip-path: inset(var(--p-top) var(--p-right) var(--p-bottom) var(--p-left) round 12px);
   transition:
-    clip-path 680ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 320ms ease;
+    clip-path 480ms cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 260ms cubic-bezier(0.4, 0, 1, 1) 160ms;
+  will-change: clip-path, opacity;
 }
 
 .portal-world.is-active {
   opacity: 1;
-  clip-path: circle(150% at 72% 42%);
+  clip-path: inset(0px 0px 0px 0px round 0px);
+  transition:
+    clip-path 640ms cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .portal-backdrop {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(circle at 50% 48%, black 18%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 48%, black 18%, transparent 72%);
+  opacity: 0;
+  transition: opacity 520ms cubic-bezier(0.16, 1, 0.3, 1) 120ms;
+}
+
+.portal-world.is-active .portal-backdrop {
+  opacity: 1;
 }
 
 .portal-glow {
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(129, 140, 248, 0.12) 42%, transparent 70%);
-  filter: blur(48px);
-  animation: portal-breathe 6s ease-in-out infinite alternate;
-}
-
-.portal-ring {
   position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(680px, 90vw);
+  height: min(680px, 90vw);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 1px solid rgba(56, 189, 248, 0.24);
-}
-
-.portal-ring-1 {
-  width: 340px;
-  height: 340px;
-  animation: portal-spin 22s linear infinite;
-  border-top-color: rgba(56, 189, 248, 0.7);
-}
-
-.portal-ring-2 {
-  width: 500px;
-  height: 500px;
-  border-color: rgba(129, 140, 248, 0.18);
-  border-bottom-color: rgba(129, 140, 248, 0.65);
-  animation: portal-spin 32s linear infinite reverse;
-}
-
-@keyframes portal-spin {
-  to { transform: rotate(360deg); }
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(129, 140, 248, 0.08) 45%, transparent 70%);
+  filter: blur(56px);
+  animation: portal-breathe 8s ease-in-out infinite alternate;
 }
 
 @keyframes portal-breathe {
-  0% { transform: scale(0.94); opacity: 0.75; }
-  100% { transform: scale(1.08); opacity: 1; }
+  0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.72; }
+  100% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
 }
 
 .portal-content {
@@ -679,16 +693,26 @@ button { cursor: pointer; background: none; border: none; }
   z-index: 2;
   text-align: center;
   max-width: 560px;
-  opacity: 0;
-  transform: translateY(18px) scale(0.96);
-  transition:
-    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1) 240ms,
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1) 240ms;
+  transform: translate3d(var(--p-dx), var(--p-dy), 0) scale(0.94);
+  transition: transform 480ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .portal-world.is-active .portal-content {
-  opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 640ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
+}
+
+/* Staggered Typographic Flow (0ms exit, musical cascade enter) */
+.portal-eyebrow,
+.portal-title,
+.portal-subtitle,
+.portal-exit-btn {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 180ms cubic-bezier(0.4, 0, 1, 1),
+    transform 180ms cubic-bezier(0.4, 0, 1, 1),
+    filter 180ms cubic-bezier(0.4, 0, 1, 1);
 }
 
 .portal-eyebrow {
@@ -708,6 +732,8 @@ button { cursor: pointer; background: none; border: none; }
   line-height: 1.04;
   margin-bottom: 14px;
   color: #ffffff;
+  transform: translate3d(0, 24px, 0);
+  filter: blur(4px);
 }
 
 .portal-subtitle {
@@ -729,12 +755,60 @@ button { cursor: pointer; background: none; border: none; }
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 500;
-  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .portal-exit-btn:hover {
   background: rgba(56, 189, 248, 0.14);
   border-color: rgba(56, 189, 248, 0.55);
+}
+
+.portal-world.is-active .portal-eyebrow {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 520ms cubic-bezier(0.16, 1, 0.3, 1) 180ms, transform 560ms cubic-bezier(0.16, 1, 0.3, 1) 180ms;
+}
+
+.portal-world.is-active .portal-title {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0);
+  transition:
+    opacity 560ms cubic-bezier(0.16, 1, 0.3, 1) 240ms,
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1) 240ms,
+    filter 560ms cubic-bezier(0.16, 1, 0.3, 1) 240ms;
+}
+
+.portal-world.is-active .portal-subtitle {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 520ms cubic-bezier(0.16, 1, 0.3, 1) 310ms, transform 580ms cubic-bezier(0.16, 1, 0.3, 1) 310ms;
+}
+
+.portal-world.is-active .portal-exit-btn {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 480ms cubic-bezier(0.16, 1, 0.3, 1) 380ms,
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) 380ms,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-world,
+  .portal-content,
+  .portal-eyebrow,
+  .portal-title,
+  .portal-subtitle,
+  .portal-exit-btn,
+  #main-content,
+  .site-header {
+    transition-duration: 180ms !important;
+    transition-delay: 0ms !important;
+    clip-path: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
 }
 
 /* FOOTER ------------------------------------------------------------------- */
