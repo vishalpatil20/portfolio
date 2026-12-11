@@ -336,4 +336,170 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   });
+
+  // --------------------------------------------------------------------------
+  // 6. GITHUB CONTRIBUTION HEATMAP & NPX CLI COPY
+  // --------------------------------------------------------------------------
+  const ghGrid = document.getElementById('gh-heatmap-grid');
+  const ghMonthsRow = document.getElementById('gh-months-row');
+  const ghTotalCount = document.getElementById('gh-total-count');
+  const ghHoverReadout = document.getElementById('gh-hover-readout');
+  const ghScroll = document.getElementById('gh-heatmap-scroll');
+
+  const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // Real snapshot for instant 0ms paint (live-hydrated below via GitHub contributions API)
+  const GH_SEED_MAP = {
+    '2025-12-21': [2, 1], '2026-02-11': [1, 1], '2026-02-12': [13, 2],
+    '2026-05-21': [5, 1], '2026-05-22': [7, 1], '2026-05-25': [1, 1],
+    '2026-05-26': [1, 1], '2026-06-10': [1, 1], '2026-06-13': [1, 1],
+    '2026-06-14': [4, 1], '2026-06-22': [1, 1], '2026-06-23': [15, 2],
+    '2026-06-26': [2, 1], '2026-06-29': [6, 1], '2026-07-16': [1, 1],
+    '2026-07-22': [1, 1], '2026-07-23': [24, 4], '2026-08-24': [6, 1],
+    '2026-08-25': [15, 2], '2026-08-28': [16, 3], '2026-09-17': [3, 1],
+    '2026-09-19': [30, 4], '2026-09-20': [7, 1], '2026-10-14': [1, 1],
+    '2026-10-18': [4, 1], '2026-11-16': [7, 1], '2026-12-10': [8, 2],
+    '2026-12-11': [20, 3]
+  };
+
+  function buildSeedContributions() {
+    const start = new Date('2025-12-07T00:00:00Z');
+    const items = [];
+    for (let i = 0; i < 370; i++) {
+      const d = new Date(start.getTime() + i * 86400000);
+      const iso = d.toISOString().slice(0, 10);
+      const entry = GH_SEED_MAP[iso];
+      items.push({
+        date: iso,
+        count: entry ? entry[0] : 0,
+        level: entry ? entry[1] : 0
+      });
+    }
+    return { total: 203, contributions: items };
+  }
+
+  function formatIsoDate(iso) {
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    const m = MONTH_NAMES[parseInt(parts[1], 10) - 1] || parts[1];
+    const day = parseInt(parts[2], 10);
+    return `${m} ${day}, ${parts[0]}`;
+  }
+
+  function renderGitHubHeatmap(contributions, total) {
+    if (!ghGrid || !Array.isArray(contributions) || contributions.length === 0) return;
+
+    const recent = contributions.slice(-371);
+    const weeksCount = Math.ceil(recent.length / 7);
+    ghGrid.style.gridTemplateColumns = `repeat(${weeksCount}, minmax(10px, 1fr))`;
+
+    if (ghTotalCount && typeof total === 'number') {
+      ghTotalCount.textContent = `${total} contributions in the last year`;
+    }
+
+    // Build month labels aligned to week columns
+    if (ghMonthsRow) {
+      ghMonthsRow.style.gridTemplateColumns = `repeat(${weeksCount}, minmax(10px, 1fr))`;
+      ghMonthsRow.innerHTML = '';
+      let lastMonth = -1;
+      for (let w = 0; w < weeksCount; w++) {
+        const dayObj = recent[w * 7];
+        const span = document.createElement('span');
+        span.className = 'gh-month-label';
+        if (dayObj && dayObj.date) {
+          const monthIdx = parseInt(dayObj.date.slice(5, 7), 10) - 1;
+          if (monthIdx !== lastMonth && w < weeksCount - 1) {
+            span.textContent = MONTH_NAMES[monthIdx] || '';
+            lastMonth = monthIdx;
+          }
+        }
+        ghMonthsRow.appendChild(span);
+      }
+    }
+
+    // Render 53x7 cells in column-major order
+    ghGrid.innerHTML = '';
+    const useFrag = typeof document.createDocumentFragment === 'function';
+    const target = useFrag ? document.createDocumentFragment() : ghGrid;
+    recent.forEach((day) => {
+      const cell = document.createElement('span');
+      cell.className = 'gh-cell';
+      cell.setAttribute('data-level', String(day.level || 0));
+      cell.setAttribute('data-date', day.date);
+      cell.setAttribute('data-count', String(day.count || 0));
+      const label = day.count === 1
+        ? `1 contribution · ${formatIsoDate(day.date)}`
+        : `${day.count || 'No'} contributions · ${formatIsoDate(day.date)}`;
+      cell.setAttribute('title', label);
+      target.appendChild(cell);
+    });
+    if (useFrag) ghGrid.appendChild(target);
+
+    if (ghScroll && ghScroll.scrollWidth > ghScroll.clientWidth) {
+      ghScroll.scrollLeft = ghScroll.scrollWidth;
+    }
+  }
+
+  if (ghGrid) {
+    const seed = buildSeedContributions();
+    renderGitHubHeatmap(seed.contributions, seed.total);
+
+    ghGrid.addEventListener('mouseover', (e) => {
+      const cell = e.target.closest ? e.target.closest('.gh-cell') : null;
+      if (cell && ghHoverReadout) {
+        ghHoverReadout.textContent = cell.getAttribute('title') || '';
+      }
+    });
+
+    ghGrid.addEventListener('mouseleave', () => {
+      if (ghHoverReadout) ghHoverReadout.textContent = '';
+    });
+
+    // Live-hydrate in real browser sessions
+    const isBrowserHttp =
+      typeof fetch === 'function' &&
+      typeof window !== 'undefined' &&
+      window.location &&
+      (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+
+    if (isBrowserHttp) {
+      fetch('https://github-contributions-api.jogruber.de/v4/vishalpatil20?y=last')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && Array.isArray(data.contributions) && data.contributions.length) {
+            const total = data.total && typeof data.total.lastYear === 'number'
+              ? data.total.lastYear
+              : data.contributions.reduce((acc, d) => acc + (d.count || 0), 0);
+            renderGitHubHeatmap(data.contributions, total);
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  // 1-Click Copy `npx vishaldev` CLI card
+  const copyNpxBtn = document.getElementById('btn-copy-npx');
+  const npxCopyLabel = document.getElementById('npx-copy-label');
+
+  if (copyNpxBtn) {
+    copyNpxBtn.addEventListener('click', () => {
+      const cmd = 'npx vishaldev';
+      const onCopied = () => {
+        if (npxCopyLabel) npxCopyLabel.textContent = 'Copied!';
+        showToast('Copied: npx vishaldev');
+        setTimeout(() => {
+          if (npxCopyLabel) npxCopyLabel.textContent = 'Copy';
+        }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cmd).then(onCopied).catch(() => {
+          fallbackCopy(cmd);
+          onCopied();
+        });
+      } else {
+        fallbackCopy(cmd);
+        onCopied();
+      }
+    });
+  }
 });

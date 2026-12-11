@@ -105,7 +105,20 @@ try {
   portalTopBack.dispatchEvent(new window.Event('click'));
   assert(!portalWorld.classList.contains('is-active') && portalWorld.classList.contains('is-closing'), 'Top-bar Home button closes Portal World cleanly');
 
-  // 8. Test Contact Form Validation
+  // 8. Test GitHub Heatmap & Socials Hub (Replaces Metrics Strip)
+  assert(document.querySelector('.metrics-strip') === null, 'Old metrics strip removed');
+  const presenceHub = document.getElementById('presence-hub');
+  const ghGrid = document.getElementById('gh-heatmap-grid');
+  assert(presenceHub !== null && ghGrid !== null, 'GitHub heatmap & socials hub exists');
+  const ghCells = ghGrid.querySelectorAll('.gh-cell');
+  assert(ghCells.length === 370, `GitHub heatmap renders 370 contribution days (found: ${ghCells.length})`);
+  const activeCells = ghGrid.querySelectorAll('.gh-cell[data-level="1"], .gh-cell[data-level="2"], .gh-cell[data-level="3"], .gh-cell[data-level="4"]');
+  assert(activeCells.length > 0, `GitHub heatmap has active contribution squares (${activeCells.length})`);
+  const socialTiles = document.querySelectorAll('.social-tile');
+  assert(socialTiles.length === 5, `Socials dock renders all 5 tiles including npx CLI card (found: ${socialTiles.length})`);
+  assert(document.getElementById('btn-copy-npx') !== null, 'npx vishaldev CLI copy button exists');
+
+  // 9. Test Contact Form Validation
   const contactForm = document.getElementById('contact-form');
   const formStatus = document.getElementById('form-status');
   assert(contactForm !== null, 'Contact form exists');
@@ -113,7 +126,7 @@ try {
   contactForm.dispatchEvent(new window.Event('submit'));
   assert(formStatus && formStatus.textContent.includes('complete all required fields'), 'Empty submission triggers validation error');
 
-  // 8. Verify Console Errors
+  // 10. Verify Console Errors
   const errors = getConsoleErrors();
   assert(errors.length === 0, `Zero unhandled console errors during full run (errors: ${errors.length})`);
 
