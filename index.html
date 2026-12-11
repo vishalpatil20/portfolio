@@ -30,24 +30,34 @@
   <header class="site-header" id="header">
     <div class="nav-container">
       <a href="#hero" class="nav-logo" aria-label="Vishal B Patil Home">
-        <span class="logo-mark">VP</span>
-        <span class="logo-name">vishalpatil</span>
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="1" y="1" width="30" height="30" rx="8" stroke="url(#vp-stroke)" stroke-width="1.5" fill="url(#vp-fill)"/>
+            <path d="M8.5 10.5L13.2 21.5L17.9 10.5" stroke="#f4f6fb" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18.2 21.5V10.5H21.8C23.5 10.5 24.6 11.5 24.6 13.1C24.6 14.7 23.5 15.7 21.8 15.7H18.2" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="vp-stroke" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8" stop-opacity="0.75"/>
+                <stop offset="1" stop-color="#818cf8" stop-opacity="0.35"/>
+              </linearGradient>
+              <linearGradient id="vp-fill" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#131b2e"/>
+                <stop offset="1" stop-color="#090c14"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="logo-name">Vishal Patil</span>
       </a>
 
       <nav class="nav-menu" id="nav-menu" aria-label="Primary Navigation">
-        <a href="#about" class="nav-link">Focus</a>
-        <a href="#experience" class="nav-link">Experience</a>
         <a href="#projects" class="nav-link">Projects</a>
         <a href="#skills" class="nav-link">Stack</a>
+        <a href="#experience" class="nav-link">Journey</a>
         <a href="#contact" class="nav-link">Contact</a>
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="cmdk-trigger" id="cmdk-trigger" aria-label="Open Command Palette" title="Command Palette (⌘K)">
-          <span class="cmdk-label">Search</span>
-          <kbd class="cmdk-kbd">⌘K</kbd>
-        </button>
-
         <button type="button" class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle dark/light theme" title="Toggle theme">
           <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="5"></circle>
@@ -80,7 +90,7 @@
     <section class="hero-section" id="hero">
       <div class="container hero-container">
         <div class="hero-grid">
-          <!-- Left: Headline & Actions -->
+          <!-- Left: Headline & Primary CTA -->
           <div class="hero-copy">
             <h1 class="hero-title">
               Vishal B Patil
@@ -99,7 +109,6 @@
                 <span>Selected Work</span>
                 <span aria-hidden="true">→</span>
               </a>
-              <a href="#contact" class="btn btn-secondary">Get in Touch</a>
             </div>
           </div>
 
@@ -118,7 +127,7 @@
           <div class="gh-heatmap-card card" id="gh-heatmap-card">
             <div class="gh-heatmap-header">
               <a href="https://github.com/vishalpatil20" target="_blank" rel="noopener noreferrer" class="gh-profile-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.43 9.8 8.2 11.39.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.02 0c2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58C20.57 21.8 24 17.31 24 12c0-6.63-5.37-12-12-12z"/>
                 </svg>
                 <span class="gh-handle">@vishalpatil20</span>
@@ -216,106 +225,11 @@
       </div>
     </section>
 
-    <!-- FOCUS & EDUCATION SECTION -->
-    <section class="section" id="about">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-tag">01</span>
-          <h2 class="section-title">What I Build</h2>
-        </div>
-
-        <div class="focus-grid">
-          <div class="focus-card card">
-            <div class="focus-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-            </div>
-            <h3 class="focus-title">Self-Healing Systems</h3>
-            <p class="focus-text">Concurrent Go agents and automated container recovery that cut manual incident work by 70%.</p>
-          </div>
-          <div class="focus-card card">
-            <div class="focus-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-            </div>
-            <h3 class="focus-title">Declarative Cloud &amp; IaC</h3>
-            <p class="focus-text">Auto-scaling GKE and AWS clusters provisioned via Terraform, Secret Manager, and Istio canary rollouts.</p>
-          </div>
-          <div class="focus-card card">
-            <div class="focus-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            </div>
-            <h3 class="focus-title">Sub-30s Observability</h3>
-            <p class="focus-text">Prometheus and Grafana telemetry pipelines engineered to surface critical production issues in under 30 seconds.</p>
-          </div>
-        </div>
-
-        <div class="edu-strip">
-          <div class="edu-main">
-            <span class="edu-label">Education</span>
-            <p class="edu-degree">B.E. in Information Science &amp; Engineering — The National Institute of Engineering, Mysuru</p>
-          </div>
-          <span class="edu-years">2021 – 2025</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- PRODUCTION EXPERIENCE SECTION -->
-    <section class="section" id="experience">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-tag">02</span>
-          <h2 class="section-title">Experience</h2>
-        </div>
-
-        <div class="exp-list">
-          <article class="exp-row">
-            <div class="exp-meta">
-              <span class="exp-date">Aug 2025 — May 2026</span>
-              <span class="exp-company">Epicor · Bangalore</span>
-            </div>
-            <div class="exp-body">
-              <h3 class="exp-role">Associate Product Developer</h3>
-              <p class="exp-summary">
-                Architected Java backend modules and RESTful APIs across Eclipse ERP (AR, AP, General Ledger). Re-engineered validation across accounting transactions—cutting errors by 25% across 50+ daily workflows—and built a real-time QR payment monitoring portal.
-              </p>
-              <div class="pill-list">
-                <span class="tech-pill">Java</span>
-                <span class="tech-pill">REST APIs</span>
-                <span class="tech-pill">Eclipse ERP</span>
-                <span class="tech-pill">General Ledger</span>
-                <span class="tech-pill">QR Payments</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="exp-row">
-            <div class="exp-meta">
-              <span class="exp-date">Feb 2025 — Aug 2025</span>
-              <span class="exp-company">Epicor · Bangalore</span>
-            </div>
-            <div class="exp-body">
-              <h3 class="exp-role">Product Developer Intern</h3>
-              <p class="exp-summary">
-                Automated invoice processing with Java, .NET, and RabbitMQ, reducing manual effort by 60% and queue latency by 40%. Built GitHub Actions CI/CD pipelines packaging Helm charts to GCP with 30% faster release cycles.
-              </p>
-              <div class="pill-list">
-                <span class="tech-pill">Java</span>
-                <span class="tech-pill">.NET</span>
-                <span class="tech-pill">RabbitMQ</span>
-                <span class="tech-pill">GitHub Actions</span>
-                <span class="tech-pill">Helm</span>
-                <span class="tech-pill">GCP</span>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- FEATURED PROJECTS SECTION -->
+    <!-- 01 · SELECTED PROJECTS SECTION -->
     <section class="section" id="projects">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">03</span>
+          <span class="section-tag">01</span>
           <h2 class="section-title">Selected Projects</h2>
         </div>
 
@@ -384,17 +298,22 @@
       </div>
     </section>
 
-    <!-- STACK & TOOLING SECTION -->
+    <!-- 02 · STACK & TOOLING SECTION -->
     <section class="section" id="skills">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">04</span>
+          <span class="section-tag">02</span>
           <h2 class="section-title">Stack &amp; Tooling</h2>
         </div>
 
         <div class="stack-grid">
           <div class="stack-card card">
-            <h3 class="stack-cat">Cloud &amp; Infrastructure</h3>
+            <div class="stack-head">
+              <span class="stack-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+              </span>
+              <h3 class="stack-cat">Cloud &amp; Infrastructure</h3>
+            </div>
             <div class="pill-list">
               <span class="tech-pill">GCP (GKE, VPC)</span>
               <span class="tech-pill">Terraform</span>
@@ -406,8 +325,14 @@
               <span class="tech-pill">GitHub Actions</span>
             </div>
           </div>
+
           <div class="stack-card card">
-            <h3 class="stack-cat">Languages &amp; Runtimes</h3>
+            <div class="stack-head">
+              <span class="stack-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </span>
+              <h3 class="stack-cat">Languages &amp; Runtimes</h3>
+            </div>
             <div class="pill-list">
               <span class="tech-pill">Go</span>
               <span class="tech-pill">Java</span>
@@ -416,8 +341,14 @@
               <span class="tech-pill">Bash / Linux</span>
             </div>
           </div>
+
           <div class="stack-card card">
-            <h3 class="stack-cat">SRE &amp; Observability</h3>
+            <div class="stack-head">
+              <span class="stack-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              </span>
+              <h3 class="stack-cat">SRE &amp; Observability</h3>
+            </div>
             <div class="pill-list">
               <span class="tech-pill">Prometheus</span>
               <span class="tech-pill">Grafana</span>
@@ -427,8 +358,14 @@
               <span class="tech-pill">RCA</span>
             </div>
           </div>
+
           <div class="stack-card card">
-            <h3 class="stack-cat">Backend &amp; Data</h3>
+            <div class="stack-head">
+              <span class="stack-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+              </span>
+              <h3 class="stack-cat">Backend &amp; Data</h3>
+            </div>
             <div class="pill-list">
               <span class="tech-pill">RabbitMQ</span>
               <span class="tech-pill">Microservices</span>
@@ -444,89 +381,100 @@
       </div>
     </section>
 
-    <!-- CONTACT SECTION -->
-    <section class="section" id="contact">
+    <!-- 03 · JOURNEY & EXPERIENCE SECTION -->
+    <section class="section" id="experience">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">05</span>
-          <h2 class="section-title">Get in Touch</h2>
-          <p class="section-subtitle">Open to Cloud, SRE, and Distributed Systems roles — Bangalore or remote.</p>
+          <span class="section-tag">03</span>
+          <h2 class="section-title">Journey</h2>
         </div>
 
-        <div class="contact-layout">
-          <div class="contact-info-col">
-            <p class="contact-lead">
-              Have a system to scale or a role in mind? Copy my email directly or drop a quick note.
-            </p>
-            <div class="contact-direct-box">
-              <span class="contact-email-text" id="target-email">vishal.b.patil.dev@gmail.com</span>
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-email">
-                <span id="copy-btn-label">Copy</span>
-              </button>
+        <div class="journey-timeline">
+          <article class="journey-step">
+            <div class="journey-rail" aria-hidden="true">
+              <span class="journey-node is-current"></span>
+              <span class="journey-line"></span>
             </div>
-            <div class="contact-social-links">
-              <a href="https://github.com/vishalpatil20" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-              <a href="https://www.linkedin.com/in/vishal-patil-b30589220/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-              <a href="https://hashnode.com/@vishalpatilr20" target="_blank" rel="noopener noreferrer">Hashnode ↗</a>
+            <div class="journey-date">Aug 2025 — May 2026</div>
+            <div class="journey-body">
+              <div class="journey-head">
+                <h3 class="journey-role">Associate Product Developer</h3>
+                <span class="journey-org">Epicor · Bangalore</span>
+              </div>
+              <p class="journey-note">Java ERP microservices (AR/AP/GL), 25% fewer ledger errors across 50+ daily workflows, and a real-time QR payment portal.</p>
+              <div class="pill-list">
+                <span class="tech-pill">Java</span>
+                <span class="tech-pill">REST APIs</span>
+                <span class="tech-pill">Eclipse ERP</span>
+              </div>
             </div>
+          </article>
+
+          <article class="journey-step">
+            <div class="journey-rail" aria-hidden="true">
+              <span class="journey-node"></span>
+              <span class="journey-line"></span>
+            </div>
+            <div class="journey-date">Feb 2025 — Aug 2025</div>
+            <div class="journey-body">
+              <div class="journey-head">
+                <h3 class="journey-role">Product Developer Intern</h3>
+                <span class="journey-org">Epicor · Bangalore</span>
+              </div>
+              <p class="journey-note">RabbitMQ invoice automation (-60% manual effort, -40% queue latency) and GitHub Actions + Helm releases to GCP (-30% release time).</p>
+              <div class="pill-list">
+                <span class="tech-pill">RabbitMQ</span>
+                <span class="tech-pill">Helm</span>
+                <span class="tech-pill">GCP</span>
+                <span class="tech-pill">.NET</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="journey-step">
+            <div class="journey-rail" aria-hidden="true">
+              <span class="journey-node"></span>
+            </div>
+            <div class="journey-date">2021 — 2025</div>
+            <div class="journey-body">
+              <div class="journey-head">
+                <h3 class="journey-role">B.E. Information Science &amp; Engineering</h3>
+                <span class="journey-org">NIE · Mysuru</span>
+              </div>
+              <p class="journey-note">Distributed systems, operating systems, computer networks, and cloud-native engineering foundations.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · COMPACT CENTERED CONTACT SECTION -->
+    <section class="section contact-section" id="contact">
+      <div class="container">
+        <div class="contact-centered">
+          <span class="section-tag">04</span>
+          <h2 class="section-title">Get in Touch</h2>
+          <p class="contact-lead">
+            Open to Cloud, AI Infrastructure, and SRE roles — Bangalore or remote.
+          </p>
+
+          <div class="contact-pill-bar">
+            <a href="mailto:vishal.b.patil.dev@gmail.com" class="contact-email-link" id="target-email">vishal.b.patil.dev@gmail.com</a>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-copy-email">
+              <span id="copy-btn-label">Copy Email</span>
+            </button>
           </div>
 
-          <form id="contact-form" class="contact-form card" novalidate>
-            <div class="form-row">
-              <div class="form-group">
-                <label for="form-name">NAME</label>
-                <input type="text" id="form-name" placeholder="Your name" required autocomplete="name">
-              </div>
-              <div class="form-group">
-                <label for="form-email">EMAIL</label>
-                <input type="email" id="form-email" placeholder="name@company.com" required autocomplete="email">
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="inquiry-type">TOPIC</label>
-              <select id="inquiry-type" class="select-field">
-                <option value="sre">Site Reliability &amp; Cloud</option>
-                <option value="devops">Infrastructure &amp; AI Systems</option>
-                <option value="systems">Backend &amp; Distributed Systems</option>
-                <option value="general">General Discussion</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="form-message">MESSAGE</label>
-              <textarea id="form-message" rows="3" placeholder="What are we building?" required></textarea>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-full" id="btn-send-message">Send Message</button>
-            <div id="form-status" class="form-status-msg" role="status" aria-live="polite"></div>
-          </form>
+          <div class="contact-social-links">
+            <a href="https://github.com/vishalpatil20" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://www.linkedin.com/in/vishal-patil-b30589220/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+            <a href="https://hashnode.com/@vishalpatilr20" target="_blank" rel="noopener noreferrer">Hashnode ↗</a>
+          </div>
         </div>
       </div>
     </section>
 
   </main>
-
-  <!-- Raycast-Style Command Palette Modal (Cmd+K / Ctrl+K) -->
-  <div class="cmdk-overlay hidden" id="cmdk-modal" role="dialog" aria-modal="true" aria-label="Command Palette">
-    <div class="cmdk-dialog">
-      <div class="cmdk-input-wrap">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Type a command or jump to section..." autocomplete="off" spellcheck="false" aria-label="Search commands">
-        <kbd class="cmdk-esc">ESC</kbd>
-      </div>
-      <div class="cmdk-list" id="cmdk-list" role="listbox">
-        <button type="button" class="cmdk-item active" data-cmd="jump:#hero" role="option"><span>Overview</span><kbd>Hero</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#about" role="option"><span>What I Build</span><kbd>01</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#experience" role="option"><span>Experience</span><kbd>02</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#projects" role="option"><span>Selected Projects</span><kbd>03</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#skills" role="option"><span>Stack &amp; Tooling</span><kbd>04</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="jump:#contact" role="option"><span>Get in Touch</span><kbd>05</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="action:theme" role="option"><span>Toggle Dark / Light Theme</span><kbd>Theme</kbd></button>
-        <button type="button" class="cmdk-item" data-cmd="action:copy-email" role="option"><span>Copy Email Address</span><kbd>Copy</kbd></button>
-      </div>
-    </div>
-  </div>
 
   <!-- Portal Transition & Different World Overlay -->
   <div class="portal-world hidden" id="portal-world" role="dialog" aria-modal="true" aria-label="Alternate Dimension">

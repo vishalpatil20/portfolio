@@ -1,10 +1,11 @@
 // ==========================================================================
-// Vishal B Patil — Portfolio Script (Clean & Static)
+// Vishal B Patil — Portfolio Script
 // Modules:
 // 1. Theme Management (Dark & Light Mode)
 // 2. Mobile Navigation & Active Section Tracking
-// 3. Email Copy & Contact Form Handling
-// 4. Cmd+K Command Palette
+// 3. Email Copy & Toast Notifications
+// 4. Portal World Transition ("Hello World")
+// 5. Live GitHub Contribution Heatmap & npx CLI Copy
 // ==========================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -38,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme();
 
   // --------------------------------------------------------------------------
-  // 2. MOBILE NAVIGATION & ACTIVE TRACKING
+  // 2. MOBILE NAVIGATION & ACTIVE SECTION TRACKING
   // --------------------------------------------------------------------------
   const mobileToggle = document.getElementById('mobile-menu-toggle');
   const navMenu = document.getElementById('nav-menu');
@@ -77,13 +78,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }, { passive: true });
 
   // --------------------------------------------------------------------------
-  // 3. EMAIL COPY & CONTACT FORM HANDLING
+  // 3. EMAIL COPY & TOAST NOTIFICATIONS
   // --------------------------------------------------------------------------
   const copyEmailBtn = document.getElementById('btn-copy-email');
   const copyBtnLabel = document.getElementById('copy-btn-label');
   const toastRegion = document.getElementById('toast-region');
-  const contactForm = document.getElementById('contact-form');
-  const formStatus = document.getElementById('form-status');
 
   function showToast(message) {
     if (!toastRegion) return;
@@ -101,145 +100,42 @@ document.addEventListener('DOMContentLoaded', () => {
     area.select();
     try {
       document.execCommand('copy');
-      if (copyBtnLabel) copyBtnLabel.textContent = 'Copied!';
-      showToast('Email address copied to clipboard');
-      setTimeout(() => {
-        if (copyBtnLabel) copyBtnLabel.textContent = 'Copy';
-      }, 2400);
     } catch (_) {}
     area.remove();
   }
 
-  if (copyEmailBtn) {
-    copyEmailBtn.addEventListener('click', () => {
-      const email = 'vishal.b.patil.dev@gmail.com';
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(email).then(() => {
-          if (copyBtnLabel) copyBtnLabel.textContent = 'Copied!';
-          showToast('Email address copied to clipboard');
-          setTimeout(() => {
-            if (copyBtnLabel) copyBtnLabel.textContent = 'Copy';
-          }, 2400);
-        }).catch(() => fallbackCopy(email));
-      } else {
-        fallbackCopy(email);
-      }
-    });
-  }
-
-  if (contactForm) {
-    contactForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = (document.getElementById('form-name')?.value || '').trim();
-      const email = (document.getElementById('form-email')?.value || '').trim();
-      const topic = (document.getElementById('inquiry-type')?.value || 'general');
-      const message = (document.getElementById('form-message')?.value || '').trim();
-
-      if (!name || !email || !message) {
-        if (formStatus) {
-          formStatus.textContent = 'Please complete all required fields.';
-          formStatus.className = 'form-status-msg err';
-        }
-        return;
-      }
-
-      const subject = encodeURIComponent(`[Portfolio Contact - ${topic.toUpperCase()}] from ${name}`);
-      const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\nMessage:\n${message}`);
-      window.location.href = `mailto:vishal.b.patil.dev@gmail.com?subject=${subject}&body=${body}`;
-
-      if (formStatus) {
-        formStatus.textContent = '✓ Opening your email client...';
-        formStatus.className = 'form-status-msg ok';
-      }
-      showToast('Opening email client...');
-    });
-  }
-
-  // --------------------------------------------------------------------------
-  // 4. CMD+K COMMAND PALETTE
-  // --------------------------------------------------------------------------
-  const cmdkModal = document.getElementById('cmdk-modal');
-  const cmdkTrigger = document.getElementById('cmdk-trigger');
-  const cmdkInput = document.getElementById('cmdk-input');
-  const cmdkList = document.getElementById('cmdk-list');
-
-  function openCmdk() {
-    if (!cmdkModal || !cmdkInput) return;
-    cmdkModal.classList.remove('hidden');
-    cmdkInput.value = '';
-    filterCmdkItems('');
-    cmdkInput.focus();
-  }
-
-  function closeCmdk() {
-    if (!cmdkModal) return;
-    cmdkModal.classList.add('hidden');
-  }
-
-  function filterCmdkItems(query) {
-    if (!cmdkList) return;
-    const q = query.trim().toLowerCase();
-    const items = Array.from(cmdkList.querySelectorAll('.cmdk-item'));
-    let firstVisible = null;
-    items.forEach((item) => {
-      const match = item.textContent.toLowerCase().includes(q);
-      item.classList.toggle('hidden', !match);
-      item.classList.remove('active');
-      if (match && !firstVisible) firstVisible = item;
-    });
-    if (firstVisible) firstVisible.classList.add('active');
-  }
-
-  function executeCmdkAction(cmd) {
-    closeCmdk();
-    if (!cmd) return;
-    if (cmd.startsWith('jump:')) {
-      const target = document.querySelector(cmd.slice(5));
-      if (target) target.scrollIntoView();
-    } else if (cmd === 'action:theme') {
-      toggleTheme();
-    } else if (cmd === 'action:copy-email') {
-      if (copyEmailBtn) copyEmailBtn.click();
+  function copyWithFeedback(text, labelEl, idleText, toastText) {
+    const done = () => {
+      if (labelEl) labelEl.textContent = 'Copied!';
+      showToast(toastText);
+      setTimeout(() => {
+        if (labelEl) labelEl.textContent = idleText;
+      }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => {
+        fallbackCopy(text);
+        done();
+      });
+    } else {
+      fallbackCopy(text);
+      done();
     }
   }
 
-  if (cmdkTrigger) cmdkTrigger.addEventListener('click', openCmdk);
-
-  if (cmdkModal) {
-    cmdkModal.addEventListener('click', (e) => {
-      if (e.target === cmdkModal) closeCmdk();
-    });
-  }
-
-  if (cmdkInput && cmdkList) {
-    cmdkInput.addEventListener('input', (e) => filterCmdkItems(e.target.value));
-    cmdkInput.addEventListener('keydown', (e) => {
-      const visible = Array.from(cmdkList.querySelectorAll('.cmdk-item:not(.hidden)'));
-      if (!visible.length) return;
-      const idx = visible.findIndex((el) => el.classList.contains('active'));
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (idx >= 0) visible[idx].classList.remove('active');
-        visible[(idx + 1) % visible.length].classList.add('active');
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (idx >= 0) visible[idx].classList.remove('active');
-        visible[(idx - 1 + visible.length) % visible.length].classList.add('active');
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        const active = visible[idx >= 0 ? idx : 0];
-        if (active) executeCmdkAction(active.getAttribute('data-cmd'));
-      }
-    });
-
-    cmdkList.addEventListener('click', (e) => {
-      const btn = e.target.closest('.cmdk-item');
-      if (btn) executeCmdkAction(btn.getAttribute('data-cmd'));
+  if (copyEmailBtn) {
+    copyEmailBtn.addEventListener('click', () => {
+      copyWithFeedback(
+        'vishal.b.patil.dev@gmail.com',
+        copyBtnLabel,
+        'Copy Email',
+        'Email address copied to clipboard'
+      );
     });
   }
 
   // --------------------------------------------------------------------------
-  // 5. PORTAL WORLD TRANSITION ("HELLO WORLD")
+  // 4. PORTAL WORLD TRANSITION ("HELLO WORLD")
   // --------------------------------------------------------------------------
   const avatarTrigger = document.getElementById('hero-avatar-trigger');
   const portalWorld = document.getElementById('portal-world');
@@ -324,21 +220,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (portalTopBack) portalTopBack.addEventListener('click', closePortalWorld);
 
   document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      if (cmdkModal && !cmdkModal.classList.contains('hidden')) closeCmdk();
-      else openCmdk();
-    } else if (e.key === 'Escape') {
-      if (portalWorld && !portalWorld.classList.contains('hidden')) {
-        closePortalWorld();
-      } else if (cmdkModal && !cmdkModal.classList.contains('hidden')) {
-        closeCmdk();
-      }
+    if (e.key === 'Escape' && portalWorld && !portalWorld.classList.contains('hidden')) {
+      closePortalWorld();
     }
   });
 
   // --------------------------------------------------------------------------
-  // 6. GITHUB CONTRIBUTION HEATMAP & NPX CLI COPY
+  // 5. LIVE GITHUB CONTRIBUTION HEATMAP & NPX CLI COPY
   // --------------------------------------------------------------------------
   const ghGrid = document.getElementById('gh-heatmap-grid');
   const ghMonthsRow = document.getElementById('gh-months-row');
@@ -348,7 +236,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  // Real snapshot for instant 0ms paint (live-hydrated below via GitHub contributions API)
   const GH_SEED_MAP = {
     '2025-12-21': [2, 1], '2026-02-11': [1, 1], '2026-02-12': [13, 2],
     '2026-05-21': [5, 1], '2026-05-22': [7, 1], '2026-05-25': [1, 1],
@@ -397,7 +284,6 @@ document.addEventListener('DOMContentLoaded', () => {
       ghTotalCount.textContent = `${total} contributions in the last year`;
     }
 
-    // Build month labels aligned to week columns
     if (ghMonthsRow) {
       ghMonthsRow.style.gridTemplateColumns = `repeat(${weeksCount}, minmax(10px, 1fr))`;
       ghMonthsRow.innerHTML = '';
@@ -417,7 +303,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Render 53x7 cells in column-major order
     ghGrid.innerHTML = '';
     const useFrag = typeof document.createDocumentFragment === 'function';
     const target = useFrag ? document.createDocumentFragment() : ghGrid;
@@ -455,7 +340,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (ghHoverReadout) ghHoverReadout.textContent = '';
     });
 
-    // Live-hydrate in real browser sessions
     const isBrowserHttp =
       typeof fetch === 'function' &&
       typeof window !== 'undefined' &&
@@ -477,29 +361,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 1-Click Copy `npx vishaldev` CLI card
   const copyNpxBtn = document.getElementById('btn-copy-npx');
   const npxCopyLabel = document.getElementById('npx-copy-label');
 
   if (copyNpxBtn) {
     copyNpxBtn.addEventListener('click', () => {
-      const cmd = 'npx vishaldev';
-      const onCopied = () => {
-        if (npxCopyLabel) npxCopyLabel.textContent = 'Copied!';
-        showToast('Copied: npx vishaldev');
-        setTimeout(() => {
-          if (npxCopyLabel) npxCopyLabel.textContent = 'Copy';
-        }, 2200);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cmd).then(onCopied).catch(() => {
-          fallbackCopy(cmd);
-          onCopied();
-        });
-      } else {
-        fallbackCopy(cmd);
-        onCopied();
-      }
+      copyWithFeedback('npx vishaldev', npxCopyLabel, 'Copy', 'Copied: npx vishaldev');
     });
   }
 });
