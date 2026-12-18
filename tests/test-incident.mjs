@@ -97,6 +97,7 @@ assert(rootEl.querySelectorAll('.inc-metric-card').length === 6, 'Dashboard rend
 assert(rootEl.querySelector('#inc-term-out').textContent.includes('[P1 ALERT'), 'Terminal pre-populates with P1 alert and boot logs');
 assert(rootEl.querySelector('#inc-rc-status').textContent === 'wrong pick: -20s', 'Root cause header labels time penalty');
 assert(!rootEl.textContent.includes('Last try'), 'Never shows "Last try" copy');
+assert(rootEl.querySelectorAll('#inc-chat-popups .inc-chat-toast').length >= 1, 'Live Teams/Slack war-room popup fires on Start');
 
 function runCmd(cmd) {
   const input = rootEl.querySelector('#inc-term-input');

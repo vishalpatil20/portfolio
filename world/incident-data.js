@@ -49,6 +49,29 @@ export const WAR_ROOM = [
   }
 ];
 
+export const WAR_ROOM_FEED = [
+  { t: 1, initials: 'PG', name: 'PagerBot', role: 'Incident Bot', tone: 'fail', text: 'P1 #0304 triggered — payments-api checkout < 99%. You are IC.' },
+  { t: 4, initials: 'MK', name: 'Meera K.', role: 'Payments PM', tone: 'warn', text: 'Checkout conversion is tanking. How bad is this?' },
+  { t: 8, initials: 'AV', name: 'Arjun V.', role: 'VP Eng', tone: 'fail', text: "Joining the bridge. What's our ETA to mitigate?" },
+  { t: 13, initials: 'RS', name: 'Rohan S.', role: 'SRE Lead', tone: 'cyan', text: 'Reproducing from europe-west1 — seeing 502s at checkout.' },
+  { t: 18, initials: 'KT', name: 'Karan T.', role: 'Platform', tone: 'warn', text: 'Pool-2 CPU is at 90% from nightly-batch, might be unrelated.' },
+  { t: 24, initials: 'SN', name: 'Sneha N.', role: 'Backend', tone: 'cyan', text: 'My 2.14.0 deploy 6m ago only changed log format & retry count.' },
+  { t: 30, initials: 'PD', name: 'Priya D.', role: 'Support Lead', tone: 'warn', text: 'Merchant queue blowing up — 4 enterprise accounts pinging us.' },
+  { t: 37, initials: 'AV', name: 'Arjun V.', role: 'VP Eng', tone: 'fail', text: 'Execs asking if we need to post on status.northwindpay.dev.' },
+  { t: 45, initials: 'PD', name: 'Priya D.', role: 'Support Lead', tone: 'fail', text: 'Escalated ticket: card declined at checkout for live merchant.' },
+  { t: 52, initials: 'MK', name: 'Meera K.', role: 'Payments PM', tone: 'fail', text: 'Under 10s to SLA breach — do we have a fix ready?!' }
+];
+
+export const WAR_ROOM_REACTIONS = {
+  proof: { initials: 'RS', name: 'Rohan S.', role: 'SRE Lead', tone: 'ok', text: "Upstream is returning 401s, not our 5xx! Check what pods hold." },
+  secret: { initials: 'DB', name: 'Dev B.', role: 'Security IAM', tone: 'cyan', text: 'We rotated gateway key to v5 at 02:55 — did pods reload it?' },
+  rollback: { initials: 'SN', name: 'Sneha N.', role: 'Backend', tone: 'warn', text: "Rollback to 2.13.6 won't fix auth — that deploy was clean." },
+  destructive: { initials: 'AV', name: 'Arjun V.', role: 'VP Eng', tone: 'fail', text: 'WHOA — pods just dropped! Do NOT take production offline!' },
+  wrongPick: { initials: 'RS', name: 'Rohan S.', role: 'SRE Lead', tone: 'warn', text: "Metrics don't match that call — check logs or curl gateway." },
+  declared: { initials: 'MK', name: 'Meera K.', role: 'Payments PM', tone: 'cyan', text: 'Cause locked in. Ship the remediation now!' },
+  resolved: { initials: 'RS', name: 'Rohan S.', role: 'SRE Lead', tone: 'ok', text: '6/6 pods healthy on v5. Checkout back to 99.3% — clean save!' }
+};
+
 export const POD_NAMES = [
   'payments-api-7d9c8f6b5-2xk9p',
   'payments-api-7d9c8f6b5-h4t7m',

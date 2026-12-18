@@ -146,6 +146,26 @@
 .inc-debrief-k{color:#cbd5e1;font-size:11.5px;margin-right:6px}
 .inc-result-actions{display:flex;flex-wrap:wrap;gap:10px}
 
+.inc-chat-popups{position:fixed;bottom:18px;right:20px;z-index:950;width:336px;max-width:calc(100vw - 24px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.inc-chat-toast{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:rgba(16,20,28,.96);border:1px solid #28303d;border-left:3px solid #38bdf8;border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,.55);animation:inc-pop-in 240ms cubic-bezier(.16,1,.3,1)}
+.inc-chat-toast.inc-tone-fail{border-left-color:#f87171}
+.inc-chat-toast.inc-tone-warn{border-left-color:#fbbf24}
+.inc-chat-toast.inc-tone-ok{border-left-color:#4ade80}
+.inc-chat-toast.inc-tone-cyan{border-left-color:#38bdf8}
+.inc-chat-toast.inc-is-out{opacity:0;transform:translateY(-6px);transition:opacity 220ms ease,transform 220ms ease}
+.inc-chat-av{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#18202c;border:1px solid #334155;color:#f1f5f9;font-family:var(--inc-m);font-size:11px;font-weight:700;flex-shrink:0}
+.inc-tone-fail .inc-chat-av{border-color:#f87171;color:#fca5a5}
+.inc-tone-warn .inc-chat-av{border-color:#fbbf24;color:#fde68a}
+.inc-tone-ok .inc-chat-av{border-color:#4ade80;color:#86efac}
+.inc-tone-cyan .inc-chat-av{border-color:#38bdf8;color:#7dd3fc}
+.inc-chat-body{min-width:0;flex:1}
+.inc-chat-meta{display:flex;align-items:center;gap:6px;margin-bottom:2px;font-size:11px;line-height:1.2}
+.inc-chat-name{font-family:var(--inc-d);font-weight:700;color:#f8fafc}
+.inc-chat-role{font-family:var(--inc-m);font-size:10px;color:#8b95a5}
+.inc-chat-ch{margin-left:auto;font-family:var(--inc-m);font-size:10px;color:#64748b}
+.inc-chat-msg{margin:0;font-size:12.5px;line-height:1.35;color:#e2e8f0}
+@keyframes inc-pop-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
 @media (max-width:960px){
   .inc-dash-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .inc-workspace{grid-template-columns:1fr;gap:14px}
@@ -175,5 +195,7 @@
   .inc-debrief-beat{grid-template-columns:1fr;gap:3px}
   .inc-result-actions{flex-direction:column}
   .inc-result-actions .inc-btn{width:100%}
+  .inc-chat-popups{bottom:10px;right:12px;left:12px;width:auto}
+  .inc-chat-toast{padding:8px 10px}
 }
-@media (prefers-reduced-motion:reduce){.inc-btn,.inc-option-btn,.inc-spark-dot{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.inc-btn,.inc-option-btn,.inc-spark-dot,.inc-chat-toast{transition:none!important;animation:none!important}}

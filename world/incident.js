@@ -6,6 +6,8 @@ import {
   BRIEFING_COPY,
   CASE_FILE,
   WAR_ROOM,
+  WAR_ROOM_FEED,
+  WAR_ROOM_REACTIONS,
   POD_NAMES,
   PHASE_ANCHORS,
   PHASE_EVENTS,
@@ -372,10 +374,33 @@ export function initIncidentGame(rootEl) {
       circuitLogged: false,
       complaintLogged: false,
       warRoomStage: -1,
+      feedIdx: 0,
+      shownReactions: {},
       announcedMarks: { 30: false, 10: false, 5: false },
       history: [],
       historyIdx: -1
     };
+  }
+
+  function pushChatPopup(msg, key = null) {
+    if (!dom.chatPopups || !msg) return;
+    if (key && run) {
+      if (run.shownReactions[key]) return;
+      run.shownReactions[key] = true;
+    }
+    const maxVisible = (typeof window !== 'undefined' && (window.innerWidth || 1280) <= 640) ? 2 : 3;
+    while (dom.chatPopups.children && dom.chatPopups.children.length >= maxVisible) {
+      dom.chatPopups.children[0].remove();
+    }
+    const el = document.createElement('div');
+    el.className = `inc-chat-toast inc-tone-${msg.tone || 'cyan'}`;
+    el.innerHTML = `<span class="inc-chat-av" aria-hidden="true">${msg.initials}</span><div class="inc-chat-body"><div class="inc-chat-meta"><span class="inc-chat-name">${msg.name}</span><span class="inc-chat-role">${msg.role}</span><span class="inc-chat-ch">#inc-0304</span></div><p class="inc-chat-msg">${msg.text}</p></div>`;
+    dom.chatPopups.appendChild(el);
+    addTimer(() => {
+      if (!el.parentNode) return;
+      el.classList.add('inc-is-out');
+      addTimer(() => { if (el.parentNode) el.remove(); }, 240);
+    }, 5200);
   }
 
   function writeToTerm(text) {
@@ -532,12 +557,14 @@ export function initIncidentGame(rootEl) {
 </div>
 </section>
 </div>
+<div class="inc-chat-popups" id="inc-chat-popups" aria-live="off"></div>
 </div>`;
 
     const q = (sel) => rootEl.querySelector(sel);
     dom = {
       srTimer: q('#inc-sr-timer'), caseService: q('#inc-case-service'), clock: q('#inc-clock'),
       wrLines: Array.from(rootEl.querySelectorAll('.inc-wr-line')),
+      chatPopups: q('#inc-chat-popups'),
       alertBar: q('#inc-alert-bar'), dashGrid: q('#inc-dash-grid'), termOut: q('#inc-term-out'),
       termForm: q('#inc-term-form'), termInput: q('#inc-term-input'), rcList: q('#inc-rc-list'),
       rcStatus: q('#inc-rc-status'), rcFeedback: q('#inc-rc-feedback'), fixList: q('#inc-fix-list'),
@@ -617,6 +644,11 @@ export function initIncidentGame(rootEl) {
       appendTerminal(PHASE_EVENTS.complaintText, true);
     }
 
+    while (run.feedIdx < WAR_ROOM_FEED.length && run.elapsedSec >= WAR_ROOM_FEED[run.feedIdx].t) {
+      pushChatPopup(WAR_ROOM_FEED[run.feedIdx]);
+      run.feedIdx += 1;
+    }
+
     updateDashboard();
 
     if (run.remainingSec <= 0) {
@@ -633,6 +665,10 @@ export function initIncidentGame(rootEl) {
     renderActiveShell();
     updateClock();
     appendTerminal(BOOT_LOG);
+    if (WAR_ROOM_FEED.length > 0 && run.feedIdx === 0) {
+      pushChatPopup(WAR_ROOM_FEED[0]);
+      run.feedIdx = 1;
+    }
     tickInterval = setInterval(updateClock, 250);
     if (dom.termInput) {
       if (typeof dom.termInput.scrollIntoView === 'function') dom.termInput.scrollIntoView({ behavior: 'auto', block: 'center' });
@@ -693,6 +729,7 @@ export function initIncidentGame(rootEl) {
       run.provedSecret = true;
       appendTerminal(parsed.type === 'logs' ? CMD_OUTPUTS.logs : CMD_OUTPUTS.curlHealth);
       updateWarRoom();
+      pushChatPopup(WAR_ROOM_REACTIONS.proof, 'proof');
       if (state === 'resolving' && dom.rcStatus && dom.rcFeedback) {
         dom.rcStatus.textContent = 'Verified';
         dom.rcFeedback.textContent = 'Evidence verified (+400). Choose remediation.';
@@ -701,13 +738,16 @@ export function initIncidentGame(rootEl) {
       return;
     }
 
-    const staticMap = {
-      rolloutHistory: CMD_OUTPUTS.rolloutHistory,
-      describeSecret: CMD_OUTPUTS.describeSecret
-    };
-    if (staticMap[parsed.type]) {
+    if (parsed.type === 'describeSecret') {
       run.validCommands += 1;
-      appendTerminal(staticMap[parsed.type]);
+      appendTerminal(CMD_OUTPUTS.describeSecret);
+      pushChatPopup(WAR_ROOM_REACTIONS.secret, 'secret');
+      return;
+    }
+
+    if (parsed.type === 'rolloutHistory') {
+      run.validCommands += 1;
+      appendTerminal(CMD_OUTPUTS.rolloutHistory);
       return;
     }
 
@@ -738,6 +778,7 @@ export function initIncidentGame(rootEl) {
         run.validCommands += 1;
         run.rollbackCount += 1;
         appendTerminal(CMD_OUTPUTS.rolloutUndo);
+        pushChatPopup(WAR_ROOM_REACTIONS.rollback);
         addTimer(() => {
           if (state === 'running' || state === 'resolving') appendTerminal(CMD_OUTPUTS.rolloutUndoAftermath, true);
         }, 8000);
@@ -747,6 +788,7 @@ export function initIncidentGame(rootEl) {
         run.destructiveCount += 1;
         run.scaledToZero = true;
         appendTerminal(CMD_OUTPUTS.scaleZero);
+        pushChatPopup(WAR_ROOM_REACTIONS.destructive);
         updateDashboard();
         break;
       case 'deletePod':
@@ -754,6 +796,7 @@ export function initIncidentGame(rootEl) {
         run.destructiveCount += 1;
         run.deletedPodPending = true;
         appendTerminal(`pod "${parsed.pod}" deleted`);
+        pushChatPopup(WAR_ROOM_REACTIONS.destructive);
         updateDashboard();
         addTimer(() => {
           if (run && (state === 'running' || state === 'resolving')) {
@@ -797,6 +840,7 @@ export function initIncidentGame(rootEl) {
 
       setState('resolving');
       updateWarRoom();
+      pushChatPopup(WAR_ROOM_REACTIONS.declared, 'declared');
       dom.fixStatus.textContent = 'Pick one';
       dom.fixList.querySelectorAll('button').forEach((b) => { b.disabled = false; });
       const firstFix = dom.fixList.querySelector('button');
@@ -808,6 +852,7 @@ export function initIncidentGame(rootEl) {
       btn.classList.add('inc-is-wrong');
       dom.rcFeedback.textContent = 'Not it (-20s, -100 pts). Keep going.';
       dom.rcFeedback.className = 'inc-feedback inc-status-fail';
+      pushChatPopup(WAR_ROOM_REACTIONS.wrongPick);
       updateClock();
     }
   }
