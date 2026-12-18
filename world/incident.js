@@ -388,13 +388,25 @@ export function initIncidentGame(rootEl) {
       if (run.shownReactions[key]) return;
       run.shownReactions[key] = true;
     }
+    if (run && dom.chatBadge) {
+      run.chatCount = (run.chatCount || 0) + 1;
+      dom.chatBadge.textContent = String(run.chatCount);
+    }
+    if (dom.wrTiles && msg.initials) {
+      const idx = WAR_ROOM.findIndex((m) => m.initials === msg.initials);
+      const tile = idx >= 0 ? dom.wrTiles[idx] : null;
+      if (tile) {
+        tile.classList.add('inc-is-speaking');
+        addTimer(() => tile.classList.remove('inc-is-speaking'), 3000);
+      }
+    }
     const maxVisible = (typeof window !== 'undefined' && (window.innerWidth || 1280) <= 640) ? 2 : 3;
     while (dom.chatPopups.children && dom.chatPopups.children.length >= maxVisible) {
       dom.chatPopups.children[0].remove();
     }
     const el = document.createElement('div');
     el.className = `inc-chat-toast inc-tone-${msg.tone || 'cyan'}`;
-    el.innerHTML = `<span class="inc-chat-av" aria-hidden="true">${msg.initials}</span><div class="inc-chat-body"><div class="inc-chat-meta"><span class="inc-chat-name">${msg.name}</span><span class="inc-chat-role">${msg.role}</span><span class="inc-chat-ch">#inc-0304</span></div><p class="inc-chat-msg">${msg.text}</p></div>`;
+    el.innerHTML = `<span class="inc-chat-av" aria-hidden="true">${msg.initials}</span><div class="inc-chat-body"><div class="inc-chat-meta"><span class="inc-chat-name">${msg.name}</span><span class="inc-chat-role">${msg.role}</span><span class="inc-chat-ch">Teams</span></div><p class="inc-chat-msg">${msg.text}</p></div>`;
     dom.chatPopups.appendChild(el);
     addTimer(() => {
       if (!el.parentNode) return;
@@ -512,7 +524,7 @@ export function initIncidentGame(rootEl) {
     ).join('');
 
     const warRoomTiles = WAR_ROOM.map((m, idx) =>
-      `<div class="inc-wr-tile"><span class="inc-wr-avatar" aria-hidden="true">${m.initials}</span><div class="inc-wr-body"><span class="inc-wr-role">${m.role}</span><span class="inc-wr-line" data-wr="${idx}">${m.lines[0]}</span></div></div>`
+      `<div class="inc-wr-tile" data-wr-tile="${idx}"><span class="inc-wr-avatar" aria-hidden="true">${m.initials}</span><span class="inc-wr-line" data-wr="${idx}">${m.lines[0]}</span><div class="inc-wr-tag"><span>${m.initials}</span><span class="inc-wr-role">${m.role}</span></div></div>`
     ).join('');
 
     const rcButtons = ROOT_CAUSE_OPTIONS.map((opt) =>
@@ -525,17 +537,26 @@ export function initIncidentGame(rootEl) {
 
     rootEl.innerHTML = `<div class="inc-shell">
 <div class="inc-sr-only" aria-live="polite" id="inc-sr-timer"></div>
-<div class="inc-top-strip">
+<div class="inc-teams-bar">
+<div class="inc-tb-left">
+<div class="inc-tb-rec"><span class="inc-rec-dot" aria-hidden="true"></span><span class="inc-clock-value" id="inc-clock" aria-hidden="true">60s</span></div>
+<span class="inc-tb-title">P1 Bridge · payments-api</span>
 <div class="inc-case-file" aria-label="Incident case file">${caseRows}</div>
-<div class="inc-clock-box"><span class="inc-clock-label">Left</span><span class="inc-clock-value" id="inc-clock" aria-hidden="true">60s</span></div>
 </div>
-<div class="inc-war-room" id="inc-war-room" aria-label="War room">${warRoomTiles}</div>
+<div class="inc-tb-right">
+<span class="inc-tb-pill" aria-hidden="true">People · 9</span>
+<span class="inc-tb-pill" aria-hidden="true">Chat <span class="inc-tb-badge" id="inc-chat-badge">0</span></span>
+<button type="button" class="inc-tb-leave" id="inc-leave-btn" aria-label="Leave incident call">Leave</button>
+</div>
+</div>
 <div class="inc-alert-bar" id="inc-alert-bar" hidden></div>
+<div class="inc-teams-stage">
+<div class="inc-main-col">
 <div class="inc-dash-grid" id="inc-dash-grid" aria-label="Service telemetry"></div>
 <div class="inc-workspace">
 <div class="inc-terminal-wrap">
 <div class="inc-terminal">
-<div class="inc-terminal-bar"><span>payments-api · gke-prod</span><span>type help for commands</span></div>
+<div class="inc-terminal-bar"><span>Screen Share · payments-api (gke-prod)</span><span>type help</span></div>
 <div class="inc-terminal-output" id="inc-term-out" role="log" aria-live="polite"></div>
 <form class="inc-terminal-form" id="inc-term-form" autocomplete="off">
 <label class="inc-prompt" for="inc-term-input">oncall@prod:~$</label>
@@ -557,12 +578,21 @@ export function initIncidentGame(rootEl) {
 </div>
 </section>
 </div>
+</div>
+<aside class="inc-war-room" id="inc-war-room" aria-label="War room call participants">
+<div class="inc-wr-me"><img src="assets/avatar-anime.jpg" alt="You — On-Call IC" class="inc-wr-me-img"><div class="inc-wr-tag"><span>You</span><span class="inc-wr-role">Sharing screen</span></div></div>
+${warRoomTiles}
+<div class="inc-wr-more" aria-hidden="true">+5 others in bridge</div>
+</aside>
+</div>
 <div class="inc-chat-popups" id="inc-chat-popups" aria-live="off"></div>
 </div>`;
 
     const q = (sel) => rootEl.querySelector(sel);
     dom = {
       srTimer: q('#inc-sr-timer'), caseService: q('#inc-case-service'), clock: q('#inc-clock'),
+      chatBadge: q('#inc-chat-badge'), leaveBtn: q('#inc-leave-btn'),
+      wrTiles: Array.from(rootEl.querySelectorAll('.inc-wr-tile')),
       wrLines: Array.from(rootEl.querySelectorAll('.inc-wr-line')),
       chatPopups: q('#inc-chat-popups'),
       alertBar: q('#inc-alert-bar'), dashGrid: q('#inc-dash-grid'), termOut: q('#inc-term-out'),
@@ -571,6 +601,12 @@ export function initIncidentGame(rootEl) {
       fixStatus: q('#inc-fix-status'), fixFeedback: q('#inc-fix-feedback')
     };
 
+    if (dom.leaveBtn) {
+      dom.leaveBtn.addEventListener('click', () => {
+        const backBtn = document.getElementById('portal-top-back') || document.getElementById('portal-exit-btn');
+        if (backBtn) backBtn.click();
+      });
+    }
     dom.termForm.addEventListener('submit', handleTerminalSubmit);
     dom.termInput.addEventListener('keydown', handleTerminalKeydown);
     dom.rcList.querySelectorAll('button[data-rc]').forEach((b) => b.addEventListener('click', () => handleRootCauseClick(b)));
