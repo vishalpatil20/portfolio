@@ -101,6 +101,9 @@ startBtn.dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'running', 'Clicking Start transitions to running');
 assert(rootEl.textContent.includes('Simulated incident, no real cluster'), 'Simulation disclosure present');
 assert(rootEl.querySelectorAll('.inc-metric-card').length === 6, 'Dashboard renders 6 telemetry panels');
+assert(rootEl.querySelector('#inc-term-out').textContent.includes('[P1 ALERT'), 'Terminal pre-populates with P1 alert and boot logs');
+assert(rootEl.querySelector('.inc-spark-slo') !== null && rootEl.querySelector('.inc-spark-area') !== null && rootEl.querySelector('.inc-spark-dot') !== null, 'Sparklines render SLO threshold, filled area, and live dot');
+assert(!rootEl.querySelector('button[data-rc="B"]').textContent.includes('v4'), 'Root cause option B is a hypothesis, not a spoiler');
 
 function runCmd(cmd) {
   const input = rootEl.querySelector('#inc-term-input');
@@ -181,35 +184,42 @@ assert(rootEl.dataset.state === 'resolving', 'Root cause B unlocks resolving sta
 const fix2 = rootEl.querySelector('button[data-fix="2"]');
 fix2.dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'result', 'Fix 2 resolves incident and shows result card');
-assert(rootEl.textContent.includes(dataMod.ROOT_CAUSE_SUMMARY), 'Result card shows root cause summary');
+assert(rootEl.textContent.includes(dataMod.ROOT_CAUSE_SUMMARY), 'Verified run shows full root cause summary on result card');
 assert(rootEl.textContent.includes(dataMod.DESTRUCTIVE_WARNING), 'Result card shows destructive warning when pods deleted/scaled to 0');
 
-// Test clean run via root cause B + terminal rollout restart alias & singular grammar
-const replayBtn = rootEl.querySelector('#inc-replay-btn');
-replayBtn.dispatchEvent(new window.Event('click'));
+// Test zero-command exploit: clicking B -> 2 without describe secret does NOT pay +400
+rootEl.querySelector('#inc-replay-btn').dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'briefing', 'Play again returns cleanly to briefing');
-
 rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('button[data-rc="B"]').dispatchEvent(new window.Event('click'));
+rootEl.querySelector('button[data-fix="2"]').dispatchEvent(new window.Event('click'));
+assert(rootEl.dataset.state === 'result', 'Zero-command B->2 finishes');
+assert(!rootEl.textContent.includes('Principal on-call') && rootEl.textContent.includes('600/1000'), 'Zero-command panel click cannot get +400 proof bonus (capped at 600)');
+assert(!rootEl.textContent.includes('key v4'), 'Unverified run does not spoil key v4 specifics');
+
+// Test verified run: describe secret -> B -> rollout restart alias -> 1000/1000
+rootEl.querySelector('#inc-replay-btn').dispatchEvent(new window.Event('click'));
+rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
+runCmd('kubectl describe secret payments-gateway-key');
+rootEl.querySelector('button[data-rc="B"]').dispatchEvent(new window.Event('click'));
 runCmd('kubectl rollout restart deployment/payments-api -n payments');
-assert(rootEl.dataset.state === 'result', 'Alias kubectl rollout restart deployment/payments-api -n payments resolves after declaring B');
-assert(rootEl.textContent.includes('Principal on-call'), 'Clean immediate resolution scores Principal on-call');
-assert(rootEl.textContent.includes('1000/1000'), 'Deterministic max score formula matches 1000/1000 at t=0');
-assert(rootEl.textContent.includes('1 command') && !rootEl.textContent.includes('1 commands'), 'Uses singular "1 command" grammar');
+assert(rootEl.dataset.state === 'result', 'Verified describe secret + B + rollout restart resolves incident');
+assert(rootEl.textContent.includes('Principal on-call') && rootEl.textContent.includes('1000/1000'), 'Verified run earns full +400 diagnosis bonus (1000/1000)');
+assert(rootEl.textContent.includes('2 commands'), 'Command counter accurate');
 
 // Copy fallback when navigator.clipboard is unavailable
 rootEl.querySelector('#inc-copy-btn').dispatchEvent(new window.Event('click'));
 const fallbackInput = rootEl.querySelector('.inc-copy-fallback');
 assert(fallbackInput !== null && fallbackInput.value.includes('1000/1000'), 'Copy result falls back to selected text field when clipboard blocked');
 
-// Test 3 wrong root causes ends run as Escalated with 3 wrong diagnoses (NOT Timed out 60s)
+// Test 3 wrong root causes ends run as Escalated WITHOUT spoiling root cause
 rootEl.querySelector('#inc-replay-btn').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('button[data-rc="A"]').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('button[data-rc="C"]').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('button[data-rc="D"]').dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'result', 'Three wrong root causes ends run in result state');
-assert(rootEl.textContent.includes('Escalated') && rootEl.textContent.includes(dataMod.ROOT_CAUSE_SUMMARY), 'Escalated card reveals true root cause');
+assert(rootEl.textContent.includes('Escalated') && rootEl.textContent.includes(dataMod.ROOT_CAUSE_HIDDEN) && !rootEl.textContent.includes('key v4'), 'Escalated card hides root cause so replay is not spoiled');
 assert(rootEl.textContent.includes('3 wrong diagnoses') && !rootEl.textContent.includes('Timed out'), '3 wrong root causes shows "3 wrong diagnoses" instead of "Timed out · 60s"');
 
 // Test closing overlay resets to idle

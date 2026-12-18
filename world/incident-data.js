@@ -13,7 +13,7 @@ export const BRIEFING_COPY = {
 
 export const CASE_FILE = [
   { label: 'Service', value: 'payments-api · 6/6 pods ready' },
-  { label: 'Last deploy', value: 'revision 3 (2.14.0), 6 minutes ago' },
+  { label: 'Last deploy', value: 'revision 3 (2.14.0), 6m ago' },
   { label: 'Region', value: 'europe-west1' },
   { label: 'Paging', value: 'you, primary on-call' }
 ];
@@ -27,7 +27,6 @@ export const POD_NAMES = [
   'payments-api-7d9c8f6b5-z8b1c'
 ];
 
-// Deterministic phase anchors (elapsed whole seconds -> metric values)
 export const PHASE_ANCHORS = [
   { t: 0, success: 99.4, p99: 310, err5xx: 0.2, auth401: 0, retryQ: 12, nodeCpu: 61 },
   { t: 15, success: 96.1, p99: 520, err5xx: 3.8, auth401: 41, retryQ: 90, nodeCpu: 72 },
@@ -42,20 +41,26 @@ export const PHASE_EVENTS = {
   complaintText: '1 customer complaint: card declined at checkout'
 };
 
+export const BOOT_LOG = `[P1 ALERT · 03:04:01Z] payments-api checkout_success < 99.0% (europe-west1)
+03:04:02Z level=error msg="gateway charge failed" code=502 upstream_status=401 latency=41ms
+03:04:02Z level=warn  msg="retry scheduled" attempt=2/4 backoff=250ms
+03:04:04Z level=info  msg="circuit breaker state=half-open upstream=gateway"
+Type "help" for commands or "declare" when ready.`;
+
 export const CMD_OUTPUTS = {
   help: `Commands
-  kubectl get pods                         list pods in namespace payments
-  kubectl logs <pod|deploy/name>           last 8 log lines
-  kubectl describe pod <name>              pod detail and events
+  kubectl get pods                     list pods in payments
+  kubectl logs <pod|deploy/name>       last 8 log lines
+  kubectl describe pod <name>          pod detail and events
   kubectl rollout history deploy/payments-api
   kubectl describe secret payments-gateway-key
-  kubectl rollout restart deploy/payments-api  restart pods after declaring cause
-  kubectl rollout undo deploy/payments-api  roll back one revision
+  kubectl rollout restart deploy/payments-api
+  kubectl rollout undo deploy/payments-api
   kubectl scale deploy/payments-api --replicas=0
-  curl <url>                               one HTTP request, from inside a pod
-  dash                                     dashboard summary
-  declare                                  name the root cause
-  clear                                    clear the terminal`,
+  curl <url>                           HTTP request from pod
+  dash                                 live metrics table
+  declare                              open declaration panel
+  clear                                clear terminal`,
 
   getPods: `NAME                           READY   STATUS    RESTARTS   AGE
 payments-api-7d9c8f6b5-2xk9p   1/1     Running   0          6m
@@ -114,23 +119,10 @@ content-type: application/json
 
 {"error":"credential_expired","key_version":4,"expired_at":"2026-12-18T03:00:00Z","current_version":5}`,
 
-  dash: `PANEL                NOW     60s AGO   TREND
-checkout success     78.2%   99.4%     falling
-p99 latency          2.9s    310ms     rising
-5xx rate             18.4%   0.2%      rising
-gateway 401/s        412     0         rising
-retry queue depth    2140    12        rising
-pods ready           6/6     6/6       steady
-node CPU (pool-2)    94%     61%       rising, nightly-batch`,
-
   rolloutUndo: `deployment.apps/payments-api rolled back to revision 2`,
-
   rolloutUndoAftermath: `[dash] success rate 71.9%, still falling. The rollback changed nothing.`,
-
   scaleZero: `deployment.apps/payments-api scaled`,
-
   scaleNodesStart: `gke-prod-pool-2 scaling from 3 to 4 nodes...`,
-
   scaleNodesAftermath: `[dash] success rate still falling, gateway 401/s unchanged. Scaling nodes changed nothing.`,
 
   rolloutRestart: `deployment.apps/payments-api restarted
@@ -146,16 +138,17 @@ Incident resolved. Root cause: expired gateway credential (key v4, expired 03:00
   sandboxBlocked: `incident: that command is not available in this sandbox.`
 };
 
+// Hypotheses — require real investigation to distinguish
 export const ROOT_CAUSE_OPTIONS = [
-  { id: 'A', label: 'Bad deploy: revision 3 (2.14.0) shipped a regression', correct: false },
-  { id: 'B', label: 'Expired gateway credential: pods hold key v4, which expired at 03:00', correct: true },
-  { id: 'C', label: 'Node saturation: gke-prod-pool-2-8f3c is out of CPU', correct: false },
-  { id: 'D', label: 'DNS: gateway.northwindpay.dev fails to resolve', correct: false }
+  { id: 'A', label: 'The last deploy introduced a regression', correct: false },
+  { id: 'B', label: 'An upstream dependency is rejecting our credentials', correct: true },
+  { id: 'C', label: 'A saturated node pool is starving pods of CPU', correct: false },
+  { id: 'D', label: 'Upstream DNS resolution is failing from the cluster', correct: false }
 ];
 
 export const FIX_OPTIONS = [
-  { id: '1', label: 'Roll back to revision 2', correct: false, action: 'rollback' },
-  { id: '2', label: 'Restart the deployment so pods pick up key v5', correct: true, action: 'restart' },
+  { id: '1', label: 'Roll back to the previous revision', correct: false, action: 'rollback' },
+  { id: '2', label: 'Restart the deployment to reload mounted secrets', correct: true, action: 'restart' },
   { id: '3', label: 'Scale the node pool up', correct: false, action: 'scaleNodes' }
 ];
 
@@ -168,4 +161,5 @@ export const SCORE_BANDS = [
 ];
 
 export const ROOT_CAUSE_SUMMARY = 'Expired gateway credential, key v4 expired at 03:00';
+export const ROOT_CAUSE_HIDDEN = 'Unresolved — replay and inspect the cluster to find it';
 export const DESTRUCTIVE_WARNING = 'You deleted production objects during an incident.';

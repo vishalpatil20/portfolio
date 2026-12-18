@@ -8,11 +8,13 @@ import {
   POD_NAMES,
   PHASE_ANCHORS,
   PHASE_EVENTS,
+  BOOT_LOG,
   CMD_OUTPUTS,
   ROOT_CAUSE_OPTIONS,
   FIX_OPTIONS,
   SCORE_BANDS,
   ROOT_CAUSE_SUMMARY,
+  ROOT_CAUSE_HIDDEN,
   DESTRUCTIVE_WARNING
 } from './incident-data.js';
 
@@ -49,8 +51,7 @@ function interpolateMetrics(elapsedSec) {
 }
 
 function formatLatency(ms) {
-  if (ms >= 1000) return `${(ms / 1000).toFixed(1)}s`;
-  return `${Math.round(ms)}ms`;
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`;
 }
 
 function plural(n, word) {
@@ -59,20 +60,27 @@ function plural(n, word) {
 
 function formatLiveDash(run) {
   const m = interpolateMetrics(run.elapsedSec);
-  const successVal = run.resolved
-    ? '99.3%'
-    : run.scaledToZero
-      ? '0.0%'
-      : `${m.success.toFixed(1)}%`;
+  const successVal = run.resolved ? '99.3%' : run.scaledToZero ? '0.0%' : `${m.success.toFixed(1)}%`;
   const successTrend = run.resolved ? 'recovering' : run.scaledToZero ? 'down' : 'falling';
   const authVal = run.resolved ? '0' : String(m.auth401);
   const authTrend = run.resolved ? 'steady' : 'rising';
   const podsVal = run.scaledToZero ? '0/6' : run.deletedPodPending ? '5/6' : '6/6';
   const podsTrend = run.scaledToZero ? 'down' : run.deletedPodPending ? 'replacing' : 'steady';
+  const narrow = typeof window !== 'undefined' && (window.innerWidth || 1280) <= 640;
 
-  const row = (label, now, ago, trend) =>
-    `${label.padEnd(21)}${now.padEnd(8)}${ago.padEnd(10)}${trend}`;
+  if (narrow) {
+    return [
+      `checkout success: ${successVal} (${successTrend})`,
+      `p99 latency: ${formatLatency(m.p99)} (rising)`,
+      `5xx rate: ${m.err5xx.toFixed(1)}% (rising)`,
+      `gateway 401/s: ${authVal} (${authTrend})`,
+      `retry queue: ${m.retryQ} (rising)`,
+      `pods ready: ${podsVal} (${podsTrend})`,
+      `node CPU pool-2: ${m.nodeCpu}% (nightly-batch)`
+    ].join('\n');
+  }
 
+  const row = (label, now, ago, trend) => `${label.padEnd(20)}${now.padEnd(8)}${ago.padEnd(9)}${trend}`;
   return [
     row('PANEL', 'NOW', '60s AGO', 'TREND'),
     row('checkout success', successVal, '99.4%', successTrend),
@@ -85,26 +93,27 @@ function formatLiveDash(run) {
   ].join('\n');
 }
 
-function buildSparklinePoints(key, elapsedSec, invert, overrideVal) {
+function buildSpark(key, elapsedSec, sloVal, overrideVal) {
   const t = Math.max(0, Math.min(INCIDENT_DURATION_SEC, Math.floor(elapsedSec)));
-  const samples = [];
   const steps = 12;
+  const samples = [];
   for (let i = 0; i <= steps; i++) {
     const sampleT = Math.round((t * i) / steps);
     const m = interpolateMetrics(sampleT);
     samples.push(overrideVal !== null && i === steps ? overrideVal : m[key]);
   }
-  const allVals = PHASE_ANCHORS.map((a) => a[key]);
-  const min = Math.min(...allVals, ...samples);
-  const max = Math.max(...allVals, ...samples);
+  const allVals = [...PHASE_ANCHORS.map((a) => a[key]), ...samples, sloVal];
+  const min = Math.min(...allVals);
+  const max = Math.max(...allVals);
   const range = max - min || 1;
+  const mapY = (v) => 20 - ((v - min) / range) * 16;
 
-  return samples.map((val, idx) => {
-    const x = ((idx / steps) * 100).toFixed(1);
-    const norm = (val - min) / range;
-    const yVal = invert ? 2 + norm * 14 : 16 - norm * 14;
-    return `${x},${yVal.toFixed(1)}`;
-  }).join(' ');
+  const coords = samples.map((val, idx) => [Number(((idx / steps) * 100).toFixed(1)), Number(mapY(val).toFixed(1))]);
+  const linePts = coords.map(([x, y]) => `${x},${y}`).join(' ');
+  const areaPts = `0,22 ${linePts} 100,22`;
+  const [lastX, lastY] = coords[coords.length - 1];
+  const sloY = Number(mapY(sloVal).toFixed(1));
+  return { linePts, areaPts, lastX, lastY, sloY };
 }
 
 function getScoreBand(score, resolved) {
@@ -118,7 +127,7 @@ function getScoreBand(score, resolved) {
 function computeScore(run) {
   if (!run.resolved) return 0;
   let score = 0;
-  if (run.rootCauseFound && run.wrongRootCauseCount === 0) score += 400;
+  if (run.rootCauseFound && run.provedSecret && run.wrongRootCauseCount === 0) score += 400;
   score -= run.wrongRootCauseCount * 100;
   score += 300;
   score += run.remainingSec * 5;
@@ -129,13 +138,11 @@ function computeScore(run) {
 }
 
 function parseKubectl(tokens) {
-  // Strip optional -n payments / --namespace payments
   const cleaned = [];
   for (let i = 1; i < tokens.length; i++) {
     const tok = tokens[i];
     if (tok === '-n' || tok === '--namespace') {
-      const ns = tokens[i + 1];
-      if (!ns || ns !== 'payments') return { type: 'sandboxBlocked' };
+      if (tokens[i + 1] !== 'payments') return { type: 'sandboxBlocked' };
       i += 1;
       continue;
     }
@@ -147,36 +154,31 @@ function parseKubectl(tokens) {
   }
 
   const joined = cleaned.join(' ');
-  const isDeployTarget = (t) => t === 'deploy/payments-api' || t === 'deployment/payments-api';
+  const isDeploy = (t) => t === 'deploy/payments-api' || t === 'deployment/payments-api';
 
   if (joined === 'get pods') return { type: 'getPods' };
   if (cleaned[0] === 'logs') {
     if (cleaned.length === 1) return { type: 'logs' };
-    if (cleaned.length === 2 && (isDeployTarget(cleaned[1]) || POD_NAMES.includes(cleaned[1]))) {
-      return { type: 'logs' };
-    }
+    if (cleaned.length === 2 && (isDeploy(cleaned[1]) || POD_NAMES.includes(cleaned[1]))) return { type: 'logs' };
     return { type: 'sandboxBlocked' };
   }
   if (cleaned[0] === 'describe' && cleaned[1] === 'pod' && cleaned.length === 3) {
-    if (POD_NAMES.includes(cleaned[2])) return { type: 'describePod', pod: cleaned[2] };
-    return { type: 'sandboxBlocked' };
+    return POD_NAMES.includes(cleaned[2]) ? { type: 'describePod', pod: cleaned[2] } : { type: 'sandboxBlocked' };
   }
-  if (cleaned[0] === 'rollout' && cleaned[1] === 'history' && cleaned.length === 3 && isDeployTarget(cleaned[2])) {
+  if (cleaned[0] === 'rollout' && cleaned[1] === 'history' && cleaned.length === 3 && isDeploy(cleaned[2])) {
     return { type: 'rolloutHistory' };
   }
-  if (joined === 'describe secret payments-gateway-key') {
-    return { type: 'describeSecret' };
-  }
-  if (cleaned[0] === 'rollout' && cleaned[1] === 'undo' && cleaned.length === 3 && isDeployTarget(cleaned[2])) {
+  if (joined === 'describe secret payments-gateway-key') return { type: 'describeSecret' };
+  if (cleaned[0] === 'rollout' && cleaned[1] === 'undo' && cleaned.length === 3 && isDeploy(cleaned[2])) {
     return { type: 'rolloutUndo' };
   }
-  if (cleaned[0] === 'scale' && cleaned.length === 3 && isDeployTarget(cleaned[1]) && cleaned[2] === '--replicas=0') {
+  if (cleaned[0] === 'scale' && cleaned.length === 3 && isDeploy(cleaned[1]) && cleaned[2] === '--replicas=0') {
     return { type: 'scaleZero' };
   }
   if (cleaned[0] === 'delete' && cleaned[1] === 'pod' && cleaned.length === 3 && POD_NAMES.includes(cleaned[2])) {
     return { type: 'deletePod', pod: cleaned[2] };
   }
-  if (cleaned[0] === 'rollout' && cleaned[1] === 'restart' && cleaned.length === 3 && isDeployTarget(cleaned[2])) {
+  if (cleaned[0] === 'rollout' && cleaned[1] === 'restart' && cleaned.length === 3 && isDeploy(cleaned[2])) {
     return { type: 'rolloutRestart' };
   }
   return { type: 'sandboxBlocked' };
@@ -192,15 +194,10 @@ function parseCommand(rawInput) {
   if (trimmed === 'dash') return { type: 'dash' };
   if (trimmed === 'declare') return { type: 'declare' };
   if (trimmed === 'clear') return { type: 'clear' };
-
-  if (cmd === 'kubectl') {
-    return parseKubectl(tokens);
-  }
-
+  if (cmd === 'kubectl') return parseKubectl(tokens);
   if (cmd === 'curl') {
     const url = tokens[1] || '';
     if (
-      url === 'https://gateway.northwindpay.dev/v1/health' ||
       url.startsWith('https://gateway.northwindpay.dev') ||
       url.startsWith('http://gateway.northwindpay.dev') ||
       url.startsWith('gateway.northwindpay.dev')
@@ -209,7 +206,6 @@ function parseCommand(rawInput) {
     }
     return { type: 'sandboxBlocked' };
   }
-
   return { type: 'notFound', raw: trimmed };
 }
 
@@ -225,7 +221,6 @@ export function initIncidentGame(rootEl) {
   let lastAutoAnnounceMs = 0;
   let queuedAutoLines = [];
   let autoFlushTimer = null;
-
   let run = null;
   let dom = {};
 
@@ -244,18 +239,9 @@ export function initIncidentGame(rootEl) {
   }
 
   function clearAllTimers() {
-    if (tickInterval) {
-      clearInterval(tickInterval);
-      tickInterval = null;
-    }
-    if (autoFlushTimer) {
-      clearTimeout(autoFlushTimer);
-      autoFlushTimer = null;
-    }
-    if (scoreRaf && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(scoreRaf);
-      scoreRaf = null;
-    }
+    if (tickInterval) { clearInterval(tickInterval); tickInterval = null; }
+    if (autoFlushTimer) { clearTimeout(autoFlushTimer); autoFlushTimer = null; }
+    if (scoreRaf && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(scoreRaf); scoreRaf = null; }
     pendingTimers.forEach((id) => clearTimeout(id));
     pendingTimers = [];
     queuedAutoLines = [];
@@ -270,6 +256,7 @@ export function initIncidentGame(rootEl) {
       validCommands: 0,
       wrongRootCauseCount: 0,
       rootCauseFound: false,
+      provedSecret: false,
       resolved: false,
       timedOut: false,
       rollbackCount: 0,
@@ -283,6 +270,12 @@ export function initIncidentGame(rootEl) {
       history: [],
       historyIdx: -1
     };
+  }
+
+  function writeToPre(text) {
+    if (!dom.termOut) return;
+    dom.termOut.textContent += `${dom.termOut.textContent ? '\n' : ''}${text}`;
+    dom.termOut.scrollTop = dom.termOut.scrollHeight;
   }
 
   function appendTerminal(text, isAutomated = false) {
@@ -309,39 +302,34 @@ export function initIncidentGame(rootEl) {
     writeToPre(text);
   }
 
-  function writeToPre(text) {
-    if (!dom.termOut) return;
-    const prefix = dom.termOut.textContent ? '\n' : '';
-    dom.termOut.textContent += `${prefix}${text}`;
-    dom.termOut.scrollTop = dom.termOut.scrollHeight;
-  }
-
-  function announceTime(msg) {
-    if (dom.srTimer) dom.srTimer.textContent = msg;
-  }
-
   function renderBriefing() {
     clearAllTimers();
     resetRunData();
     setState('briefing');
     rootEl.innerHTML = `
       <div class="inc-briefing">
-        <div class="inc-briefing-head">
-          <h2 class="inc-briefing-title">${BRIEFING_COPY.title}</h2>
+        <div class="inc-pager-bar">
+          <span class="inc-pager-sev"><span class="inc-pager-dot" aria-hidden="true"></span>P1 · TRIGGERED · 03:04 UTC</span>
           <span class="inc-briefing-clock" aria-hidden="true">${INCIDENT_DURATION_SEC}</span>
         </div>
-        <p class="inc-briefing-sub">${BRIEFING_COPY.subtitle}</p>
-        <p class="inc-briefing-body">${BRIEFING_COPY.lead}</p>
-        <p class="inc-briefing-body">${BRIEFING_COPY.sublead}</p>
-        <button type="button" class="inc-btn inc-btn-primary" id="inc-start-btn">${BRIEFING_COPY.cta}</button>
+        <div class="inc-briefing-inner">
+          <h2 class="inc-briefing-title">${BRIEFING_COPY.title}</h2>
+          <p class="inc-briefing-sub">${BRIEFING_COPY.subtitle}</p>
+          <p class="inc-briefing-body">${BRIEFING_COPY.lead}</p>
+          <p class="inc-briefing-body">${BRIEFING_COPY.sublead}</p>
+          <div class="inc-pager-meta">
+            <span>europe-west1</span>
+            <span>6 pods · GKE</span>
+            <span>primary on-call: you</span>
+          </div>
+          <button type="button" class="inc-btn inc-btn-primary inc-btn-block" id="inc-start-btn">${BRIEFING_COPY.cta}</button>
+        </div>
       </div>
     `;
     const startBtn = rootEl.querySelector('#inc-start-btn');
     if (startBtn) {
       startBtn.addEventListener('click', startGame);
-      if (typeof startBtn.focus === 'function') {
-        startBtn.focus({ preventScroll: true });
-      }
+      if (typeof startBtn.focus === 'function') startBtn.focus({ preventScroll: true });
     }
   }
 
@@ -374,13 +362,12 @@ export function initIncidentGame(rootEl) {
         <div class="inc-top-strip">
           <div class="inc-case-file" aria-label="Incident case file">${caseRows}</div>
           <div class="inc-clock-box">
-            <span class="inc-clock-label">Remaining</span>
+            <span class="inc-clock-label">Left</span>
             <span class="inc-clock-value" id="inc-clock" aria-hidden="true">60s</span>
           </div>
         </div>
 
         <div class="inc-alert-bar" id="inc-alert-bar" hidden></div>
-
         <div class="inc-dash-grid" id="inc-dash-grid" aria-label="Service telemetry"></div>
 
         <div class="inc-workspace">
@@ -411,7 +398,7 @@ export function initIncidentGame(rootEl) {
             <div class="inc-decision-block">
               <div class="inc-decision-head">
                 <h3 class="inc-decision-title">1. Root cause</h3>
-                <span class="inc-decision-hint" id="inc-rc-status">Pick one</span>
+                <span class="inc-decision-hint" id="inc-rc-status">Verify &amp; declare</span>
               </div>
               <div class="inc-option-list" id="inc-rc-list">${rcButtons}</div>
               <p class="inc-feedback" id="inc-rc-feedback" aria-live="polite"></p>
@@ -430,143 +417,63 @@ export function initIncidentGame(rootEl) {
       </div>
     `;
 
+    const q = (sel) => rootEl.querySelector(sel);
     dom = {
-      srTimer: rootEl.querySelector('#inc-sr-timer'),
-      caseService: rootEl.querySelector('#inc-case-service'),
-      clock: rootEl.querySelector('#inc-clock'),
-      alertBar: rootEl.querySelector('#inc-alert-bar'),
-      dashGrid: rootEl.querySelector('#inc-dash-grid'),
-      termOut: rootEl.querySelector('#inc-term-out'),
-      termForm: rootEl.querySelector('#inc-term-form'),
-      termInput: rootEl.querySelector('#inc-term-input'),
-      rcList: rootEl.querySelector('#inc-rc-list'),
-      rcStatus: rootEl.querySelector('#inc-rc-status'),
-      rcFeedback: rootEl.querySelector('#inc-rc-feedback'),
-      fixList: rootEl.querySelector('#inc-fix-list'),
-      fixStatus: rootEl.querySelector('#inc-fix-status'),
-      fixFeedback: rootEl.querySelector('#inc-fix-feedback')
+      srTimer: q('#inc-sr-timer'), caseService: q('#inc-case-service'), clock: q('#inc-clock'),
+      alertBar: q('#inc-alert-bar'), dashGrid: q('#inc-dash-grid'), termOut: q('#inc-term-out'),
+      termForm: q('#inc-term-form'), termInput: q('#inc-term-input'), rcList: q('#inc-rc-list'),
+      rcStatus: q('#inc-rc-status'), rcFeedback: q('#inc-rc-feedback'), fixList: q('#inc-fix-list'),
+      fixStatus: q('#inc-fix-status'), fixFeedback: q('#inc-fix-feedback')
     };
 
     dom.termForm.addEventListener('submit', handleTerminalSubmit);
     dom.termInput.addEventListener('keydown', handleTerminalKeydown);
-    dom.rcList.querySelectorAll('button[data-rc]').forEach((btn) => {
-      btn.addEventListener('click', () => handleRootCauseClick(btn));
-    });
-    dom.fixList.querySelectorAll('button[data-fix]').forEach((btn) => {
-      btn.addEventListener('click', () => handleFixClick(btn));
-    });
+    dom.rcList.querySelectorAll('button[data-rc]').forEach((b) => b.addEventListener('click', () => handleRootCauseClick(b)));
+    dom.fixList.querySelectorAll('button[data-fix]').forEach((b) => b.addEventListener('click', () => handleFixClick(b)));
   }
 
   function updateDashboard() {
     if (!dom.dashGrid || !run) return;
     const m = interpolateMetrics(run.elapsedSec);
 
-    const successVal = run.resolved
-      ? '99.3%'
-      : run.scaledToZero
-        ? '0.0%'
-        : `${m.success.toFixed(1)}%`;
-    const successTrend = run.resolved
-      ? { text: '↑ recovering', cls: 'inc-status-ok', stroke: '#4ade80' }
-      : run.scaledToZero
-        ? { text: '↓ down', cls: 'inc-status-fail', stroke: '#f87171' }
-        : m.success < 92
-          ? { text: '↓ falling', cls: 'inc-status-fail', stroke: '#f87171' }
-          : { text: '↓ falling', cls: 'inc-status-warn', stroke: '#fbbf24' };
-
-    const p99Cls = m.p99 >= 1200 ? 'inc-status-fail' : m.p99 >= 450 ? 'inc-status-warn' : 'inc-status-ok';
-    const p99Stroke = m.p99 >= 1200 ? '#f87171' : m.p99 >= 450 ? '#fbbf24' : '#4ade80';
-
-    const errCls = m.err5xx >= 10 ? 'inc-status-fail' : m.err5xx >= 2 ? 'inc-status-warn' : 'inc-status-ok';
-    const errStroke = m.err5xx >= 10 ? '#f87171' : m.err5xx >= 2 ? '#fbbf24' : '#4ade80';
-
-    const authVal = run.resolved ? '0' : String(m.auth401);
-    const authTrend = run.resolved
-      ? { text: '→ steady', cls: 'inc-status-ok', stroke: '#4ade80' }
-      : m.auth401 >= 100
-        ? { text: '↑ rising', cls: 'inc-status-fail', stroke: '#f87171' }
-        : { text: '↑ rising', cls: 'inc-status-warn', stroke: '#fbbf24' };
-
     const podsReady = run.scaledToZero ? '0/6' : run.deletedPodPending ? '5/6' : '6/6';
-    if (dom.caseService) {
-      dom.caseService.textContent = `payments-api · ${podsReady} pods ready`;
-    }
-    const podsTrend = run.scaledToZero
-      ? { text: '↓ down', cls: 'inc-status-fail', stroke: '#f87171' }
-      : run.deletedPodPending
-        ? { text: '↓ replacing', cls: 'inc-status-warn', stroke: '#fbbf24' }
-        : { text: '→ steady', cls: 'inc-status-ok', stroke: '#4ade80' };
+    if (dom.caseService) dom.caseService.textContent = `payments-api · ${podsReady} pods ready`;
 
-    const cpuCls = m.nodeCpu >= 85 ? 'inc-status-fail' : 'inc-status-warn';
-    const cpuStroke = m.nodeCpu >= 85 ? '#f87171' : '#fbbf24';
+    const mkState = (level) => level === 'ok'
+      ? { txt: 'inc-status-ok', card: 'inc-card-ok', hex: '#4ade80' }
+      : level === 'warn'
+        ? { txt: 'inc-status-warn', card: 'inc-card-warn', hex: '#fbbf24' }
+        : { txt: 'inc-status-fail', card: 'inc-card-fail', hex: '#f87171' };
+
+    const sLvl = run.resolved ? 'ok' : (run.scaledToZero || m.success < 92) ? 'fail' : 'warn';
+    const pLvl = m.p99 >= 1200 ? 'fail' : m.p99 >= 450 ? 'warn' : 'ok';
+    const eLvl = m.err5xx >= 10 ? 'fail' : m.err5xx >= 2 ? 'warn' : 'ok';
+    const aLvl = run.resolved ? 'ok' : m.auth401 >= 100 ? 'fail' : 'warn';
+    const podLvl = run.scaledToZero ? 'fail' : run.deletedPodPending ? 'warn' : 'ok';
+    const cLvl = m.nodeCpu >= 85 ? 'fail' : 'warn';
 
     const panels = [
-      {
-        label: 'Checkout success',
-        value: successVal,
-        was: 'was 99.4%',
-        trend: successTrend.text,
-        cls: successTrend.cls,
-        stroke: successTrend.stroke,
-        pts: buildSparklinePoints('success', run.elapsedSec, false, run.scaledToZero ? 0 : null)
-      },
-      {
-        label: 'p99 latency',
-        value: formatLatency(m.p99),
-        was: 'was 310ms',
-        trend: '↑ rising',
-        cls: p99Cls,
-        stroke: p99Stroke,
-        pts: buildSparklinePoints('p99', run.elapsedSec, false, null)
-      },
-      {
-        label: '5xx rate',
-        value: `${m.err5xx.toFixed(1)}%`,
-        was: 'was 0.2%',
-        trend: '↑ rising',
-        cls: errCls,
-        stroke: errStroke,
-        pts: buildSparklinePoints('err5xx', run.elapsedSec, false, null)
-      },
-      {
-        label: 'Gateway 401/s',
-        value: authVal,
-        was: 'was 0',
-        trend: authTrend.text,
-        cls: authTrend.cls,
-        stroke: authTrend.stroke,
-        pts: buildSparklinePoints('auth401', run.elapsedSec, false, run.resolved ? 0 : null)
-      },
-      {
-        label: 'Pods ready',
-        value: podsReady,
-        was: 'was 6/6',
-        trend: podsTrend.text,
-        cls: podsTrend.cls,
-        stroke: podsTrend.stroke,
-        pts: run.scaledToZero ? '0,4 50,4 100,16' : '0,8 50,8 100,8'
-      },
-      {
-        label: 'Node CPU (pool-2)',
-        value: `${m.nodeCpu}%`,
-        was: 'nightly-batch',
-        trend: '↑ rising',
-        cls: cpuCls,
-        stroke: cpuStroke,
-        pts: buildSparklinePoints('nodeCpu', run.elapsedSec, false, null)
-      }
+      { label: 'Checkout success', value: run.resolved ? '99.3%' : run.scaledToZero ? '0.0%' : `${m.success.toFixed(1)}%`, was: 'was 99.4%', trend: run.resolved ? '↑ recovering' : run.scaledToZero ? '↓ down' : '↓ falling', st: mkState(sLvl), sp: buildSpark('success', run.elapsedSec, 99.0, run.scaledToZero ? 0 : null) },
+      { label: 'p99 latency', value: formatLatency(m.p99), was: 'was 310ms', trend: '↑ rising', st: mkState(pLvl), sp: buildSpark('p99', run.elapsedSec, 500, null) },
+      { label: '5xx rate', value: `${m.err5xx.toFixed(1)}%`, was: 'was 0.2%', trend: '↑ rising', st: mkState(eLvl), sp: buildSpark('err5xx', run.elapsedSec, 1.0, null) },
+      { label: 'Gateway 401/s', value: run.resolved ? '0' : String(m.auth401), was: 'was 0', trend: run.resolved ? '→ steady' : '↑ rising', st: mkState(aLvl), sp: buildSpark('auth401', run.elapsedSec, 5, run.resolved ? 0 : null) },
+      { label: 'Pods ready', value: podsReady, was: 'was 6/6', trend: run.scaledToZero ? '↓ down' : run.deletedPodPending ? '↓ replacing' : '→ steady', st: mkState(podLvl), sp: run.scaledToZero ? { linePts: '0,6 50,6 100,20', areaPts: '0,22 0,6 50,6 100,20 100,22', lastX: 100, lastY: 20, sloY: 6 } : { linePts: '0,6 50,6 100,6', areaPts: '0,22 0,6 100,6 100,22', lastX: 100, lastY: 6, sloY: 6 } },
+      { label: 'Node CPU (pool-2)', value: `${m.nodeCpu}%`, was: 'nightly-batch', trend: '↑ rising', st: mkState(cLvl), sp: buildSpark('nodeCpu', run.elapsedSec, 80, null) }
     ];
 
     dom.dashGrid.innerHTML = panels.map((p) => `
-      <div class="inc-metric-card">
+      <div class="inc-metric-card ${p.st.card}">
         <span class="inc-metric-label">${p.label}</span>
-        <span class="inc-metric-value ${p.cls}">${p.value}</span>
+        <span class="inc-metric-value ${p.st.txt}">${p.value}</span>
         <div class="inc-metric-meta">
           <span>${p.was}</span>
-          <span class="inc-metric-trend ${p.cls}">${p.trend}</span>
+          <span class="inc-metric-trend ${p.st.txt}">${p.trend}</span>
         </div>
-        <svg class="inc-spark" viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true">
-          <polyline class="inc-spark-line" stroke="${p.stroke}" points="${p.pts}"></polyline>
+        <svg class="inc-spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">
+          <line class="inc-spark-slo" x1="0" y1="${p.sp.sloY}" x2="100" y2="${p.sp.sloY}"></line>
+          <polygon class="inc-spark-area" fill="${p.st.hex}" points="${p.sp.areaPts}"></polygon>
+          <polyline class="inc-spark-line" stroke="${p.st.hex}" points="${p.sp.linePts}"></polyline>
+          <circle class="inc-spark-dot" cx="${p.sp.lastX}" cy="${p.sp.lastY}" r="2.4" fill="${p.st.hex}"></circle>
         </svg>
       </div>
     `).join('');
@@ -585,7 +492,7 @@ export function initIncidentGame(rootEl) {
     [30, 10, 5].forEach((mark) => {
       if (run.remainingSec <= mark && !run.announcedMarks[mark] && run.remainingSec > 0) {
         run.announcedMarks[mark] = true;
-        announceTime(`${mark} seconds remaining`);
+        if (dom.srTimer) dom.srTimer.textContent = `${mark} seconds remaining`;
       }
     });
 
@@ -618,15 +525,13 @@ export function initIncidentGame(rootEl) {
     setState('running');
     renderActiveShell();
     updateClock();
-    appendTerminal('INCIDENT 03:04 · payments-api · namespace payments\nType "help" to inspect the cluster, or "declare" when ready.');
+    appendTerminal(BOOT_LOG);
     tickInterval = setInterval(updateClock, 250);
     if (dom.termInput) {
       if (typeof dom.termInput.scrollIntoView === 'function') {
         dom.termInput.scrollIntoView({ behavior: 'auto', block: 'center' });
       }
-      if (typeof dom.termInput.focus === 'function') {
-        dom.termInput.focus();
-      }
+      if (typeof dom.termInput.focus === 'function') dom.termInput.focus();
     }
   }
 
@@ -650,19 +555,15 @@ export function initIncidentGame(rootEl) {
 
   function focusDecisionPanel() {
     const targetList = state === 'resolving' ? dom.fixList : dom.rcList;
-    if (!targetList) return;
-    const firstBtn = targetList.querySelector('button:not([disabled])');
-    if (firstBtn && typeof firstBtn.focus === 'function') {
-      firstBtn.focus();
-    }
+    const firstBtn = targetList ? targetList.querySelector('button:not([disabled])') : null;
+    if (firstBtn && typeof firstBtn.focus === 'function') firstBtn.focus();
   }
 
   function handleTerminalSubmit(e) {
     e.preventDefault();
     if (!run || (state !== 'running' && state !== 'resolving')) return;
-    const raw = dom.termInput.value;
+    const trimmed = dom.termInput.value.trim();
     dom.termInput.value = '';
-    const trimmed = raw.trim();
     if (!trimmed) return;
 
     run.history.push(trimmed);
@@ -676,11 +577,17 @@ export function initIncidentGame(rootEl) {
 
     appendTerminal(`oncall@prod:~$ ${trimmed}`);
 
+    if (parsed.type === 'describeSecret') {
+      run.validCommands += 1;
+      run.provedSecret = true;
+      appendTerminal(CMD_OUTPUTS.describeSecret);
+      return;
+    }
+
     const staticMap = {
       help: CMD_OUTPUTS.help,
       logs: CMD_OUTPUTS.logs,
       rolloutHistory: CMD_OUTPUTS.rolloutHistory,
-      describeSecret: CMD_OUTPUTS.describeSecret,
       curlHealth: CMD_OUTPUTS.curlHealth
     };
     if (staticMap[parsed.type]) {
@@ -758,30 +665,24 @@ export function initIncidentGame(rootEl) {
 
   function handleRootCauseClick(btn) {
     if (!btn || btn.disabled || state !== 'running' || !run) return;
-
-    const id = btn.getAttribute('data-rc');
-    const opt = ROOT_CAUSE_OPTIONS.find((o) => o.id === id);
+    const opt = ROOT_CAUSE_OPTIONS.find((o) => o.id === btn.getAttribute('data-rc'));
     if (!opt) return;
 
     if (opt.correct) {
       run.rootCauseFound = true;
-      dom.rcList.querySelectorAll('button').forEach((b) => {
-        b.disabled = true;
-      });
+      dom.rcList.querySelectorAll('button').forEach((b) => { b.disabled = true; });
       btn.classList.add('inc-is-correct');
-      dom.rcStatus.textContent = 'Confirmed';
-      dom.rcFeedback.textContent = 'Root cause confirmed. Select the remediation.';
-      dom.rcFeedback.className = 'inc-feedback inc-status-ok';
+      dom.rcStatus.textContent = run.provedSecret ? 'Verified' : 'Unverified';
+      dom.rcFeedback.textContent = run.provedSecret
+        ? 'Verified with secret evidence (+400). Choose remediation.'
+        : 'Right direction — run "kubectl describe secret payments-gateway-key" to prove it (+400).';
+      dom.rcFeedback.className = run.provedSecret ? 'inc-feedback inc-status-ok' : 'inc-feedback';
 
       setState('resolving');
       dom.fixStatus.textContent = 'Pick one';
-      dom.fixList.querySelectorAll('button').forEach((b) => {
-        b.disabled = false;
-      });
+      dom.fixList.querySelectorAll('button').forEach((b) => { b.disabled = false; });
       const firstFix = dom.fixList.querySelector('button');
-      if (firstFix && typeof firstFix.focus === 'function') {
-        firstFix.focus();
-      }
+      if (firstFix && typeof firstFix.focus === 'function') firstFix.focus();
     } else {
       run.wrongRootCauseCount += 1;
       run.penaltySec += 6;
@@ -791,6 +692,7 @@ export function initIncidentGame(rootEl) {
       dom.rcFeedback.className = 'inc-feedback inc-status-fail';
 
       if (run.wrongRootCauseCount >= 3) {
+        run.elapsedSec = Math.max(1, Math.min(INCIDENT_DURATION_SEC, Math.floor((Date.now() - run.startMs) / 1000)));
         finishGame(false);
         return;
       }
@@ -800,9 +702,7 @@ export function initIncidentGame(rootEl) {
 
   function handleFixClick(btn) {
     if (!btn || btn.disabled || state !== 'resolving' || !run || run.fixPending) return;
-
-    const id = btn.getAttribute('data-fix');
-    const opt = FIX_OPTIONS.find((o) => o.id === id);
+    const opt = FIX_OPTIONS.find((o) => o.id === btn.getAttribute('data-fix'));
     if (!opt) return;
 
     if (opt.correct) {
@@ -813,9 +713,7 @@ export function initIncidentGame(rootEl) {
     }
 
     run.fixPending = true;
-    dom.fixList.querySelectorAll('button').forEach((b) => {
-      b.disabled = true;
-    });
+    dom.fixList.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     btn.classList.add('inc-is-wrong');
     dom.fixStatus.textContent = 'Verifying...';
     dom.fixFeedback.textContent = 'Applying change — watching metrics for 8s...';
@@ -842,9 +740,7 @@ export function initIncidentGame(rootEl) {
         if (!b.classList.contains('inc-is-wrong')) b.disabled = false;
       });
       const nextFix = dom.fixList.querySelector('button:not([disabled])');
-      if (nextFix && typeof nextFix.focus === 'function') {
-        nextFix.focus();
-      }
+      if (nextFix && typeof nextFix.focus === 'function') nextFix.focus();
     }, 8000);
   }
 
@@ -860,26 +756,30 @@ export function initIncidentGame(rootEl) {
 
     const finalScore = computeScore(run);
     const band = getScoreBand(finalScore, resolved);
-    const bandCls = finalScore >= 600
-      ? 'inc-status-ok'
-      : finalScore >= 400
-        ? 'inc-status-warn'
-        : 'inc-status-fail';
+    const bandCls = finalScore >= 600 ? 'inc-status-ok' : finalScore >= 400 ? 'inc-status-warn' : 'inc-status-fail';
+    const cardCls = finalScore >= 600 ? 'inc-card-ok' : finalScore >= 400 ? 'inc-card-warn' : 'inc-card-fail';
 
     const cmdLabel = plural(run.validCommands, 'command');
     const destructiveLabel = plural(run.destructiveCount, 'destructive action');
     const elapsedForCard = run.timedOut ? INCIDENT_DURATION_SEC : Math.max(1, run.elapsedSec);
+
     const summaryMeta = resolved
       ? `${elapsedForCard}s · ${cmdLabel} · ${destructiveLabel}`
       : run.timedOut
         ? `Timed out · ${INCIDENT_DURATION_SEC}s · ${cmdLabel} · ${destructiveLabel}`
         : `3 wrong diagnoses · ${elapsedForCard}s · ${cmdLabel} · ${destructiveLabel}`;
 
+    const rootCauseLine = !resolved
+      ? ROOT_CAUSE_HIDDEN
+      : run.provedSecret
+        ? ROOT_CAUSE_SUMMARY
+        : 'Upstream credential rejection (unverified — inspect secret for +400)';
+
     const shareQuote = resolved
-      ? `I found the expired gateway credential in ${elapsedForCard}s with ${cmdLabel}. ${finalScore}/1000. Play the outage: myvkserver.online`
+      ? `I resolved the payments-api outage in ${elapsedForCard}s with ${cmdLabel}. ${finalScore}/1000 (${band.title}). Play it: myvkserver.online`
       : run.timedOut
-        ? `I couldn't stop the payments-api outage in 60s. 0/1000. Play the outage: myvkserver.online`
-        : `I escalated the payments-api outage after 3 wrong diagnoses in ${elapsedForCard}s. 0/1000. Play the outage: myvkserver.online`;
+        ? `I couldn't stop the payments-api outage in 60s. 0/1000. Play it: myvkserver.online`
+        : `I escalated the payments-api outage after 3 wrong diagnoses in ${elapsedForCard}s. 0/1000. Play it: myvkserver.online`;
 
     const destructiveHtml = run.destructiveCount > 0
       ? `<p class="inc-result-warning">${DESTRUCTIVE_WARNING}</p>`
@@ -887,10 +787,14 @@ export function initIncidentGame(rootEl) {
 
     rootEl.innerHTML = `
       <div class="inc-result-wrap">
-        <div class="inc-result-card">
-          <span class="inc-result-eyebrow">INCIDENT 03:04 · payments-api</span>
+        <div class="inc-result-card ${cardCls}">
+          <div class="inc-result-head">
+            <span class="inc-result-eyebrow">INCIDENT 03:04 · payments-api</span>
+            <span class="inc-result-domain">myvkserver.online</span>
+          </div>
           <div class="inc-result-score-row">
             <span class="inc-result-score" id="inc-final-score">${prefersReducedMotion() ? finalScore : 0}</span>
+            <span class="inc-result-denom">/ 1000</span>
             <span class="inc-result-band ${bandCls}">${band.title}</span>
           </div>
           <p class="inc-result-verdict">"${band.verdict}"</p>
@@ -898,7 +802,7 @@ export function initIncidentGame(rootEl) {
           <div class="inc-result-meta">
             <div class="inc-result-row">
               <span class="inc-result-key">Root cause</span>
-              <span class="inc-result-val">${ROOT_CAUSE_SUMMARY}</span>
+              <span class="inc-result-val">${rootCauseLine}</span>
             </div>
             <div class="inc-result-row">
               <span class="inc-result-key">${resolved ? 'Fixed in' : 'Outcome'}</span>
@@ -920,8 +824,7 @@ export function initIncidentGame(rootEl) {
     if (scoreEl && finalScore > 0 && !prefersReducedMotion() && typeof requestAnimationFrame === 'function') {
       const animStart = performance.now ? performance.now() : Date.now();
       const step = (now) => {
-        const elapsed = (now || Date.now()) - animStart;
-        const progress = Math.min(1, elapsed / 400);
+        const progress = Math.min(1, ((now || Date.now()) - animStart) / 400);
         scoreEl.textContent = String(Math.round(finalScore * progress));
         if (progress < 1) {
           scoreRaf = requestAnimationFrame(step);
@@ -958,9 +861,7 @@ export function initIncidentGame(rootEl) {
       copyBtn.addEventListener('click', () => {
         const markCopied = () => {
           copyBtn.textContent = 'Copied';
-          addTimer(() => {
-            if (copyBtn) copyBtn.textContent = 'Copy result';
-          }, 2000);
+          addTimer(() => { if (copyBtn) copyBtn.textContent = 'Copy result'; }, 2000);
         };
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(shareQuote).then(markCopied).catch(showFallbackField);
@@ -968,15 +869,10 @@ export function initIncidentGame(rootEl) {
           showFallbackField();
         }
       });
-      if (typeof copyBtn.focus === 'function') {
-        copyBtn.focus({ preventScroll: true });
-      }
+      if (typeof copyBtn.focus === 'function') copyBtn.focus({ preventScroll: true });
     }
 
-    if (replayBtn) {
-      replayBtn.addEventListener('click', renderBriefing);
-    }
-
+    if (replayBtn) replayBtn.addEventListener('click', renderBriefing);
     if (homeBtn) {
       homeBtn.addEventListener('click', () => {
         const backBtn = document.getElementById('portal-top-back') || document.getElementById('portal-exit-btn');
@@ -997,14 +893,10 @@ export function initIncidentGame(rootEl) {
     if (!overlay) return;
     const isActive = overlay.classList.contains('is-active');
     const isClosed = overlay.classList.contains('is-closing') || overlay.classList.contains('hidden');
-    if (isActive && state === 'idle') {
-      renderBriefing();
-    } else if ((isClosed || !isActive) && state !== 'idle') {
-      resetToIdle();
-    }
+    if (isActive && state === 'idle') renderBriefing();
+    else if ((isClosed || !isActive) && state !== 'idle') resetToIdle();
   }
 
-  // Focus trap inside overlay while open
   function handleKeydownTrap(e) {
     if (e.key !== 'Tab' || !overlay || !overlay.classList.contains('is-active')) return;
     const focusables = Array.from(
@@ -1012,40 +904,28 @@ export function initIncidentGame(rootEl) {
     ).filter((el) => {
       if (el.hidden) return false;
       const style = window.getComputedStyle ? window.getComputedStyle(el) : null;
-      if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
-      return true;
+      return !(style && (style.display === 'none' || style.visibility === 'hidden'));
     });
     if (focusables.length === 0) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
   document.addEventListener('keydown', handleKeydownTrap);
-
   if (overlay && typeof MutationObserver === 'function') {
     const observer = new MutationObserver(syncWithOverlay);
     observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
   }
-
   syncWithOverlay();
 }
 
-// Auto-mount once when loaded as <script type="module" src="/world/incident.js">
 if (typeof document !== 'undefined') {
   const boot = () => {
     const el = document.getElementById('incident-game');
     if (el) initIncidentGame(el);
   };
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 }
