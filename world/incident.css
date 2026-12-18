@@ -67,7 +67,7 @@
 .inc-status-warn{color:#fbbf24}
 .inc-status-fail{color:#f87171}
 .inc-spark{width:100%;height:24px;display:block;margin-top:3px;overflow:visible}
-.inc-spark-slo{stroke:#334155;stroke-width:1;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
+.inc-spark-slo{stroke:#7b8794;stroke-width:1;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
 .inc-spark-area{stroke:none;opacity:.16}
 .inc-spark-line{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}
 .inc-spark-dot{transition:cx 220ms linear,cy 220ms linear}

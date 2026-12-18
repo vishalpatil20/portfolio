@@ -159,10 +159,10 @@ out = runCmd('kubectl rollout restart deploy/payments-api');
 assert(rootEl.dataset.state === 'running', 'rollout restart before declaring root cause does not resolve incident');
 assert(out.includes('Declare the root cause first'), 'rollout restart before declaring prompts user to declare root cause');
 
-// Test wrong root cause -> penalty + "Not it. Keep looking."
+// Test wrong root cause -> penalty + remaining tries warning
 const rcA = rootEl.querySelector('button[data-rc="A"]');
 rcA.dispatchEvent(new window.Event('click'));
-assert(rootEl.querySelector('#inc-rc-feedback').textContent === 'Not it. Keep looking.', 'Wrong root cause shows "Not it. Keep looking."');
+assert(rootEl.querySelector('#inc-rc-feedback').textContent.includes('2 tries left'), 'Wrong root cause warns player of remaining tries');
 assert(rcA.disabled === true, 'Wrong root cause button disabled after click');
 
 // Test destructive scale to 0 updates both dashboard and case-file strip
@@ -185,9 +185,10 @@ const fix2 = rootEl.querySelector('button[data-fix="2"]');
 fix2.dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'result', 'Fix 2 resolves incident and shows result card');
 assert(rootEl.textContent.includes(dataMod.ROOT_CAUSE_SUMMARY), 'Verified run shows full root cause summary on result card');
+assert(rootEl.textContent.includes(dataMod.DEBRIEF_NOTE), 'Verified run includes post-solve debrief');
 assert(rootEl.textContent.includes(dataMod.DESTRUCTIVE_WARNING), 'Result card shows destructive warning when pods deleted/scaled to 0');
 
-// Test zero-command exploit: clicking B -> 2 without describe secret does NOT pay +400
+// Test zero-command exploit: clicking B -> 2 without logs/curl does NOT pay +400
 rootEl.querySelector('#inc-replay-btn').dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'briefing', 'Play again returns cleanly to briefing');
 rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
@@ -197,14 +198,15 @@ assert(rootEl.dataset.state === 'result', 'Zero-command B->2 finishes');
 assert(!rootEl.textContent.includes('Principal on-call') && rootEl.textContent.includes('600/1000'), 'Zero-command panel click cannot get +400 proof bonus (capped at 600)');
 assert(!rootEl.textContent.includes('key v4'), 'Unverified run does not spoil key v4 specifics');
 
-// Test verified run: describe secret -> B -> rollout restart alias -> 1000/1000
+// Test verified run: curl /v1/health (or logs) -> B -> rollout restart alias -> 1000/1000
 rootEl.querySelector('#inc-replay-btn').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
-runCmd('kubectl describe secret payments-gateway-key');
+runCmd('curl https://gateway.northwindpay.dev/v1/health');
 rootEl.querySelector('button[data-rc="B"]').dispatchEvent(new window.Event('click'));
 runCmd('kubectl rollout restart deployment/payments-api -n payments');
-assert(rootEl.dataset.state === 'result', 'Verified describe secret + B + rollout restart resolves incident');
-assert(rootEl.textContent.includes('Principal on-call') && rootEl.textContent.includes('1000/1000'), 'Verified run earns full +400 diagnosis bonus (1000/1000)');
+assert(rootEl.dataset.state === 'result', 'Verified curl health + B + rollout restart resolves incident');
+assert(rootEl.textContent.includes('Principal on-call') && rootEl.textContent.includes('1000/1000'), 'Verified curl/logs run earns full +400 diagnosis bonus (1000/1000)');
+assert(rootEl.textContent.includes(dataMod.DEBRIEF_NOTE), 'Resolved card renders debrief note');
 assert(rootEl.textContent.includes('2 commands'), 'Command counter accurate');
 
 // Copy fallback when navigator.clipboard is unavailable

@@ -15,6 +15,7 @@ import {
   SCORE_BANDS,
   ROOT_CAUSE_SUMMARY,
   ROOT_CAUSE_HIDDEN,
+  DEBRIEF_NOTE,
   DESTRUCTIVE_WARNING
 } from './incident-data.js';
 
@@ -355,67 +356,40 @@ export function initIncidentGame(rootEl) {
       </button>
     `).join('');
 
-    rootEl.innerHTML = `
-      <div class="inc-shell">
-        <div class="inc-sr-only" aria-live="polite" id="inc-sr-timer"></div>
-
-        <div class="inc-top-strip">
-          <div class="inc-case-file" aria-label="Incident case file">${caseRows}</div>
-          <div class="inc-clock-box">
-            <span class="inc-clock-label">Left</span>
-            <span class="inc-clock-value" id="inc-clock" aria-hidden="true">60s</span>
-          </div>
-        </div>
-
-        <div class="inc-alert-bar" id="inc-alert-bar" hidden></div>
-        <div class="inc-dash-grid" id="inc-dash-grid" aria-label="Service telemetry"></div>
-
-        <div class="inc-workspace">
-          <div class="inc-terminal-wrap">
-            <div class="inc-terminal">
-              <div class="inc-terminal-bar">
-                <span>payments-api · gke-prod</span>
-                <span>type help for commands</span>
-              </div>
-              <pre class="inc-terminal-output" id="inc-term-out" aria-live="polite"></pre>
-              <form class="inc-terminal-form" id="inc-term-form" autocomplete="off">
-                <label class="inc-prompt" for="inc-term-input">oncall@prod:~$</label>
-                <input
-                  type="text"
-                  id="inc-term-input"
-                  class="inc-terminal-input"
-                  spellcheck="false"
-                  autocapitalize="off"
-                  autocomplete="off"
-                  placeholder="kubectl get pods"
-                >
-              </form>
-            </div>
-            <p class="inc-sim-note">Simulated incident, no real cluster</p>
-          </div>
-
-          <section class="inc-decision" aria-label="Incident declaration">
-            <div class="inc-decision-block">
-              <div class="inc-decision-head">
-                <h3 class="inc-decision-title">1. Root cause</h3>
-                <span class="inc-decision-hint" id="inc-rc-status">Verify &amp; declare</span>
-              </div>
-              <div class="inc-option-list" id="inc-rc-list">${rcButtons}</div>
-              <p class="inc-feedback" id="inc-rc-feedback" aria-live="polite"></p>
-            </div>
-
-            <div class="inc-decision-block">
-              <div class="inc-decision-head">
-                <h3 class="inc-decision-title">2. Remediation</h3>
-                <span class="inc-decision-hint" id="inc-fix-status">Locked</span>
-              </div>
-              <div class="inc-option-list" id="inc-fix-list">${fixButtons}</div>
-              <p class="inc-feedback" id="inc-fix-feedback" aria-live="polite"></p>
-            </div>
-          </section>
-        </div>
-      </div>
-    `;
+    rootEl.innerHTML = `<div class="inc-shell">
+<div class="inc-sr-only" aria-live="polite" id="inc-sr-timer"></div>
+<div class="inc-top-strip">
+<div class="inc-case-file" aria-label="Incident case file">${caseRows}</div>
+<div class="inc-clock-box"><span class="inc-clock-label">Left</span><span class="inc-clock-value" id="inc-clock" aria-hidden="true">60s</span></div>
+</div>
+<div class="inc-alert-bar" id="inc-alert-bar" hidden></div>
+<div class="inc-dash-grid" id="inc-dash-grid" aria-label="Service telemetry"></div>
+<div class="inc-workspace">
+<div class="inc-terminal-wrap">
+<div class="inc-terminal">
+<div class="inc-terminal-bar"><span>payments-api · gke-prod</span><span>type help for commands</span></div>
+<pre class="inc-terminal-output" id="inc-term-out" aria-live="polite"></pre>
+<form class="inc-terminal-form" id="inc-term-form" autocomplete="off">
+<label class="inc-prompt" for="inc-term-input">oncall@prod:~$</label>
+<input type="text" id="inc-term-input" class="inc-terminal-input" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="kubectl get pods">
+</form>
+</div>
+<p class="inc-sim-note">Simulated incident, no real cluster</p>
+</div>
+<section class="inc-decision" aria-label="Incident declaration">
+<div class="inc-decision-block">
+<div class="inc-decision-head"><h3 class="inc-decision-title">1. Root cause</h3><span class="inc-decision-hint" id="inc-rc-status">3 tries</span></div>
+<div class="inc-option-list" id="inc-rc-list">${rcButtons}</div>
+<p class="inc-feedback" id="inc-rc-feedback" aria-live="polite"></p>
+</div>
+<div class="inc-decision-block">
+<div class="inc-decision-head"><h3 class="inc-decision-title">2. Remediation</h3><span class="inc-decision-hint" id="inc-fix-status">Locked</span></div>
+<div class="inc-option-list" id="inc-fix-list">${fixButtons}</div>
+<p class="inc-feedback" id="inc-fix-feedback" aria-live="polite"></p>
+</div>
+</section>
+</div>
+</div>`;
 
     const q = (sel) => rootEl.querySelector(sel);
     dom = {
@@ -577,18 +551,22 @@ export function initIncidentGame(rootEl) {
 
     appendTerminal(`oncall@prod:~$ ${trimmed}`);
 
-    if (parsed.type === 'describeSecret') {
+    if (parsed.type === 'logs' || parsed.type === 'curlHealth') {
       run.validCommands += 1;
       run.provedSecret = true;
-      appendTerminal(CMD_OUTPUTS.describeSecret);
+      appendTerminal(parsed.type === 'logs' ? CMD_OUTPUTS.logs : CMD_OUTPUTS.curlHealth);
+      if (state === 'resolving' && dom.rcStatus && dom.rcFeedback) {
+        dom.rcStatus.textContent = 'Verified';
+        dom.rcFeedback.textContent = 'Evidence verified (+400). Choose remediation.';
+        dom.rcFeedback.className = 'inc-feedback inc-status-ok';
+      }
       return;
     }
 
     const staticMap = {
-      help: CMD_OUTPUTS.help,
-      logs: CMD_OUTPUTS.logs,
+      help: (typeof window !== 'undefined' && (window.innerWidth || 1280) <= 480) ? CMD_OUTPUTS.helpCompact : CMD_OUTPUTS.help,
       rolloutHistory: CMD_OUTPUTS.rolloutHistory,
-      curlHealth: CMD_OUTPUTS.curlHealth
+      describeSecret: CMD_OUTPUTS.describeSecret
     };
     if (staticMap[parsed.type]) {
       run.validCommands += 1;
@@ -599,6 +577,8 @@ export function initIncidentGame(rootEl) {
     switch (parsed.type) {
       case 'dash':
         run.validCommands += 1;
+        run.elapsedSec = Math.max(0, Math.min(INCIDENT_DURATION_SEC, Math.floor((Date.now() - run.startMs) / 1000) + run.penaltySec));
+        updateDashboard();
         appendTerminal(formatLiveDash(run));
         break;
       case 'declare':
@@ -674,8 +654,8 @@ export function initIncidentGame(rootEl) {
       btn.classList.add('inc-is-correct');
       dom.rcStatus.textContent = run.provedSecret ? 'Verified' : 'Unverified';
       dom.rcFeedback.textContent = run.provedSecret
-        ? 'Verified with secret evidence (+400). Choose remediation.'
-        : 'Right direction — run "kubectl describe secret payments-gateway-key" to prove it (+400).';
+        ? 'Verified with log/gateway evidence (+400). Choose remediation.'
+        : 'Right direction — run "kubectl logs" or "curl https://gateway.northwindpay.dev/v1/health" to prove it (+400).';
       dom.rcFeedback.className = run.provedSecret ? 'inc-feedback inc-status-ok' : 'inc-feedback';
 
       setState('resolving');
@@ -688,7 +668,11 @@ export function initIncidentGame(rootEl) {
       run.penaltySec += 6;
       btn.disabled = true;
       btn.classList.add('inc-is-wrong');
-      dom.rcFeedback.textContent = 'Not it. Keep looking.';
+      const left = 3 - run.wrongRootCauseCount;
+      dom.rcStatus.textContent = left > 0 ? `${left} ${left === 1 ? 'try' : 'tries'} left` : 'Escalated';
+      dom.rcFeedback.textContent = left === 1
+        ? 'Not it (-6s, -100 pts). Last try before escalation.'
+        : `Not it (-6s, -100 pts). ${left} tries left.`;
       dom.rcFeedback.className = 'inc-feedback inc-status-fail';
 
       if (run.wrongRootCauseCount >= 3) {
@@ -773,7 +757,11 @@ export function initIncidentGame(rootEl) {
       ? ROOT_CAUSE_HIDDEN
       : run.provedSecret
         ? ROOT_CAUSE_SUMMARY
-        : 'Upstream credential rejection (unverified — inspect secret for +400)';
+        : 'Upstream credential rejection (unverified — inspect logs or curl gateway for +400)';
+
+    const debriefHtml = resolved && run.provedSecret
+      ? `<div class="inc-result-row"><span class="inc-result-key">Debrief</span><span class="inc-result-val">${DEBRIEF_NOTE}</span></div>`
+      : '';
 
     const shareQuote = resolved
       ? `I resolved the payments-api outage in ${elapsedForCard}s with ${cmdLabel}. ${finalScore}/1000 (${band.title}). Play it: myvkserver.online`
@@ -785,40 +773,26 @@ export function initIncidentGame(rootEl) {
       ? `<p class="inc-result-warning">${DESTRUCTIVE_WARNING}</p>`
       : '';
 
-    rootEl.innerHTML = `
-      <div class="inc-result-wrap">
-        <div class="inc-result-card ${cardCls}">
-          <div class="inc-result-head">
-            <span class="inc-result-eyebrow">INCIDENT 03:04 · payments-api</span>
-            <span class="inc-result-domain">myvkserver.online</span>
-          </div>
-          <div class="inc-result-score-row">
-            <span class="inc-result-score" id="inc-final-score">${prefersReducedMotion() ? finalScore : 0}</span>
-            <span class="inc-result-denom">/ 1000</span>
-            <span class="inc-result-band ${bandCls}">${band.title}</span>
-          </div>
-          <p class="inc-result-verdict">"${band.verdict}"</p>
-          ${destructiveHtml}
-          <div class="inc-result-meta">
-            <div class="inc-result-row">
-              <span class="inc-result-key">Root cause</span>
-              <span class="inc-result-val">${rootCauseLine}</span>
-            </div>
-            <div class="inc-result-row">
-              <span class="inc-result-key">${resolved ? 'Fixed in' : 'Outcome'}</span>
-              <span class="inc-result-val">${summaryMeta}</span>
-            </div>
-          </div>
-          <p class="inc-result-quote" id="inc-share-quote">"${shareQuote}"</p>
-          <div id="inc-copy-fallback-slot"></div>
-        </div>
-        <div class="inc-result-actions">
-          <button type="button" class="inc-btn inc-btn-primary" id="inc-copy-btn">Copy result</button>
-          <button type="button" class="inc-btn" id="inc-replay-btn">Play again</button>
-          <button type="button" class="inc-btn" id="inc-home-btn">Back to Home</button>
-        </div>
-      </div>
-    `;
+    rootEl.innerHTML = `<div class="inc-result-wrap">
+<div class="inc-result-card ${cardCls}">
+<div class="inc-result-head"><span class="inc-result-eyebrow">INCIDENT 03:04 · payments-api</span><span class="inc-result-domain">myvkserver.online</span></div>
+<div class="inc-result-score-row"><span class="inc-result-score" id="inc-final-score">${prefersReducedMotion() ? finalScore : 0}</span><span class="inc-result-denom">/ 1000</span><span class="inc-result-band ${bandCls}">${band.title}</span></div>
+<p class="inc-result-verdict">"${band.verdict}"</p>
+${destructiveHtml}
+<div class="inc-result-meta">
+<div class="inc-result-row"><span class="inc-result-key">Root cause</span><span class="inc-result-val">${rootCauseLine}</span></div>
+<div class="inc-result-row"><span class="inc-result-key">${resolved ? 'Fixed in' : 'Outcome'}</span><span class="inc-result-val">${summaryMeta}</span></div>
+${debriefHtml}
+</div>
+<p class="inc-result-quote" id="inc-share-quote">"${shareQuote}"</p>
+<div id="inc-copy-fallback-slot"></div>
+</div>
+<div class="inc-result-actions">
+<button type="button" class="inc-btn inc-btn-primary" id="inc-copy-btn">Copy result</button>
+<button type="button" class="inc-btn" id="inc-replay-btn">Play again</button>
+<button type="button" class="inc-btn" id="inc-home-btn">Back to Home</button>
+</div>
+</div>`;
 
     const scoreEl = rootEl.querySelector('#inc-final-score');
     if (scoreEl && finalScore > 0 && !prefersReducedMotion() && typeof requestAnimationFrame === 'function') {

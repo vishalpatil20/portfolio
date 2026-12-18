@@ -49,18 +49,30 @@ Type "help" for commands or "declare" when ready.`;
 
 export const CMD_OUTPUTS = {
   help: `Commands
-  kubectl get pods                     list pods in payments
-  kubectl logs <pod|deploy/name>       last 8 log lines
-  kubectl describe pod <name>          pod detail and events
+  kubectl get pods                 list pods in payments
+  kubectl logs <pod|deploy/name>   last 8 log lines
+  kubectl describe pod <name>      pod detail & events
   kubectl rollout history deploy/payments-api
   kubectl describe secret payments-gateway-key
   kubectl rollout restart deploy/payments-api
   kubectl rollout undo deploy/payments-api
   kubectl scale deploy/payments-api --replicas=0
-  curl <url>                           HTTP request from pod
-  dash                                 live metrics table
-  declare                              open declaration panel
-  clear                                clear terminal`,
+  curl <url>                       HTTP check from pod
+  dash                             live metrics table
+  declare                          focus decision panel
+  clear                            clear terminal`,
+
+  helpCompact: `Commands
+  kubectl get pods
+  kubectl logs deploy/payments-api
+  kubectl describe pod <name>
+  kubectl rollout history deploy/payments-api
+  kubectl describe secret payments-gateway-key
+  kubectl rollout restart deploy/payments-api
+  kubectl rollout undo deploy/payments-api
+  kubectl scale deploy/payments-api --replicas=0
+  curl https://gateway.northwindpay.dev/v1/health
+  dash | declare | clear`,
 
   getPods: `NAME                           READY   STATUS    RESTARTS   AGE
 payments-api-7d9c8f6b5-2xk9p   1/1     Running   0          6m
@@ -112,7 +124,10 @@ GATEWAY_API_KEY:  84 bytes
 Annotations:
   payments.northwindpay.dev/key-version:  5
   payments.northwindpay.dev/synced-at:    2026-12-18T03:01:12Z
-  payments.northwindpay.dev/expires-at:   2027-03-18T03:00:00Z`,
+  payments.northwindpay.dev/expires-at:   2027-03-18T03:00:00Z
+
+Active Pod Mounts:
+  payments-api (6 pods, started 02:58Z) -> env snapshot: key-version 4 (expired 03:00Z)`,
 
   curlHealth: `HTTP/1.1 401 Unauthorized
 content-type: application/json
@@ -162,4 +177,5 @@ export const SCORE_BANDS = [
 
 export const ROOT_CAUSE_SUMMARY = 'Expired gateway credential, key v4 expired at 03:00';
 export const ROOT_CAUSE_HIDDEN = 'Unresolved — replay and inspect the cluster to find it';
+export const DEBRIEF_NOTE = 'Secret v5 synced at 03:01, but Kubernetes injects Secret env vars only at container start. Pods started at 02:58 kept v4 until rollout restart.';
 export const DESTRUCTIVE_WARNING = 'You deleted production objects during an incident.';
