@@ -49,6 +49,7 @@ export const CMD_OUTPUTS = {
   kubectl describe pod <name>              pod detail and events
   kubectl rollout history deploy/payments-api
   kubectl describe secret payments-gateway-key
+  kubectl rollout restart deploy/payments-api  restart pods after declaring cause
   kubectl rollout undo deploy/payments-api  roll back one revision
   kubectl scale deploy/payments-api --replicas=0
   curl <url>                               one HTTP request, from inside a pod

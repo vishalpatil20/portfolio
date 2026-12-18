@@ -53,6 +53,38 @@ function formatLatency(ms) {
   return `${Math.round(ms)}ms`;
 }
 
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+function formatLiveDash(run) {
+  const m = interpolateMetrics(run.elapsedSec);
+  const successVal = run.resolved
+    ? '99.3%'
+    : run.scaledToZero
+      ? '0.0%'
+      : `${m.success.toFixed(1)}%`;
+  const successTrend = run.resolved ? 'recovering' : run.scaledToZero ? 'down' : 'falling';
+  const authVal = run.resolved ? '0' : String(m.auth401);
+  const authTrend = run.resolved ? 'steady' : 'rising';
+  const podsVal = run.scaledToZero ? '0/6' : run.deletedPodPending ? '5/6' : '6/6';
+  const podsTrend = run.scaledToZero ? 'down' : run.deletedPodPending ? 'replacing' : 'steady';
+
+  const row = (label, now, ago, trend) =>
+    `${label.padEnd(21)}${now.padEnd(8)}${ago.padEnd(10)}${trend}`;
+
+  return [
+    row('PANEL', 'NOW', '60s AGO', 'TREND'),
+    row('checkout success', successVal, '99.4%', successTrend),
+    row('p99 latency', formatLatency(m.p99), '310ms', 'rising'),
+    row('5xx rate', `${m.err5xx.toFixed(1)}%`, '0.2%', 'rising'),
+    row('gateway 401/s', authVal, '0', authTrend),
+    row('retry queue depth', String(m.retryQ), '12', 'rising'),
+    row('pods ready', podsVal, '6/6', podsTrend),
+    row('node CPU (pool-2)', `${m.nodeCpu}%`, '61%', 'rising, nightly-batch')
+  ].join('\n');
+}
+
 function buildSparklinePoints(key, elapsedSec, invert, overrideVal) {
   const t = Math.max(0, Math.min(INCIDENT_DURATION_SEC, Math.floor(elapsedSec)));
   const samples = [];
@@ -314,10 +346,10 @@ export function initIncidentGame(rootEl) {
   }
 
   function renderActiveShell() {
-    const caseRows = CASE_FILE.map((row) => `
+    const caseRows = CASE_FILE.map((row, idx) => `
       <div class="inc-case-row">
         <span class="inc-case-label">${row.label}</span>
-        <span class="inc-case-val">${row.value}</span>
+        <span class="inc-case-val"${idx === 0 ? ' id="inc-case-service"' : ''}>${row.value}</span>
       </div>
     `).join('');
 
@@ -400,6 +432,7 @@ export function initIncidentGame(rootEl) {
 
     dom = {
       srTimer: rootEl.querySelector('#inc-sr-timer'),
+      caseService: rootEl.querySelector('#inc-case-service'),
       clock: rootEl.querySelector('#inc-clock'),
       alertBar: rootEl.querySelector('#inc-alert-bar'),
       dashGrid: rootEl.querySelector('#inc-dash-grid'),
@@ -455,6 +488,9 @@ export function initIncidentGame(rootEl) {
         : { text: '↑ rising', cls: 'inc-status-warn', stroke: '#fbbf24' };
 
     const podsReady = run.scaledToZero ? '0/6' : run.deletedPodPending ? '5/6' : '6/6';
+    if (dom.caseService) {
+      dom.caseService.textContent = `payments-api · ${podsReady} pods ready`;
+    }
     const podsTrend = run.scaledToZero
       ? { text: '↓ down', cls: 'inc-status-fail', stroke: '#f87171' }
       : run.deletedPodPending
@@ -584,8 +620,13 @@ export function initIncidentGame(rootEl) {
     updateClock();
     appendTerminal('INCIDENT 03:04 · payments-api · namespace payments\nType "help" to inspect the cluster, or "declare" when ready.');
     tickInterval = setInterval(updateClock, 250);
-    if (dom.termInput && typeof dom.termInput.focus === 'function') {
-      dom.termInput.focus({ preventScroll: true });
+    if (dom.termInput) {
+      if (typeof dom.termInput.scrollIntoView === 'function') {
+        dom.termInput.scrollIntoView({ behavior: 'auto', block: 'center' });
+      }
+      if (typeof dom.termInput.focus === 'function') {
+        dom.termInput.focus();
+      }
     }
   }
 
@@ -635,14 +676,23 @@ export function initIncidentGame(rootEl) {
 
     appendTerminal(`oncall@prod:~$ ${trimmed}`);
 
+    const staticMap = {
+      help: CMD_OUTPUTS.help,
+      logs: CMD_OUTPUTS.logs,
+      rolloutHistory: CMD_OUTPUTS.rolloutHistory,
+      describeSecret: CMD_OUTPUTS.describeSecret,
+      curlHealth: CMD_OUTPUTS.curlHealth
+    };
+    if (staticMap[parsed.type]) {
+      run.validCommands += 1;
+      appendTerminal(staticMap[parsed.type]);
+      return;
+    }
+
     switch (parsed.type) {
-      case 'help':
-        run.validCommands += 1;
-        appendTerminal(CMD_OUTPUTS.help);
-        break;
       case 'dash':
         run.validCommands += 1;
-        appendTerminal(CMD_OUTPUTS.dash);
+        appendTerminal(formatLiveDash(run));
         break;
       case 'declare':
         run.validCommands += 1;
@@ -652,10 +702,6 @@ export function initIncidentGame(rootEl) {
         run.validCommands += 1;
         appendTerminal(run.scaledToZero ? CMD_OUTPUTS.getPodsScaledZero : CMD_OUTPUTS.getPods);
         break;
-      case 'logs':
-        run.validCommands += 1;
-        appendTerminal(CMD_OUTPUTS.logs);
-        break;
       case 'describePod':
         run.validCommands += 1;
         appendTerminal(
@@ -664,26 +710,12 @@ export function initIncidentGame(rootEl) {
             : CMD_OUTPUTS.describePod.replace('payments-api-7d9c8f6b5-2xk9p', parsed.pod)
         );
         break;
-      case 'rolloutHistory':
-        run.validCommands += 1;
-        appendTerminal(CMD_OUTPUTS.rolloutHistory);
-        break;
-      case 'describeSecret':
-        run.validCommands += 1;
-        appendTerminal(CMD_OUTPUTS.describeSecret);
-        break;
-      case 'curlHealth':
-        run.validCommands += 1;
-        appendTerminal(CMD_OUTPUTS.curlHealth);
-        break;
       case 'rolloutUndo':
         run.validCommands += 1;
         run.rollbackCount += 1;
         appendTerminal(CMD_OUTPUTS.rolloutUndo);
         addTimer(() => {
-          if (state === 'running' || state === 'resolving') {
-            appendTerminal(CMD_OUTPUTS.rolloutUndoAftermath, true);
-          }
+          if (state === 'running' || state === 'resolving') appendTerminal(CMD_OUTPUTS.rolloutUndoAftermath, true);
         }, 8000);
         break;
       case 'scaleZero':
@@ -708,14 +740,16 @@ export function initIncidentGame(rootEl) {
         break;
       case 'rolloutRestart':
         run.validCommands += 1;
-        if (!run.rootCauseFound) run.rootCauseFound = true;
+        if (!run.rootCauseFound) {
+          appendTerminal('Declare the root cause first before restarting production (type "declare" or use the panel).');
+          break;
+        }
         appendTerminal(CMD_OUTPUTS.rolloutRestart);
         finishGame(true);
         break;
       case 'sandboxBlocked':
         appendTerminal(CMD_OUTPUTS.sandboxBlocked);
         break;
-      case 'notFound':
       default:
         appendTerminal(`incident: command not found: ${parsed.raw}. Type help for the commands you have.`);
         break;
@@ -832,14 +866,20 @@ export function initIncidentGame(rootEl) {
         ? 'inc-status-warn'
         : 'inc-status-fail';
 
-    const elapsedForCard = resolved ? Math.max(1, run.elapsedSec) : INCIDENT_DURATION_SEC;
+    const cmdLabel = plural(run.validCommands, 'command');
+    const destructiveLabel = plural(run.destructiveCount, 'destructive action');
+    const elapsedForCard = run.timedOut ? INCIDENT_DURATION_SEC : Math.max(1, run.elapsedSec);
     const summaryMeta = resolved
-      ? `${elapsedForCard}s · ${run.validCommands} commands · ${run.destructiveCount} destructive actions`
-      : `Timed out · ${elapsedForCard}s · ${run.validCommands} commands · ${run.destructiveCount} destructive actions`;
+      ? `${elapsedForCard}s · ${cmdLabel} · ${destructiveLabel}`
+      : run.timedOut
+        ? `Timed out · ${INCIDENT_DURATION_SEC}s · ${cmdLabel} · ${destructiveLabel}`
+        : `3 wrong diagnoses · ${elapsedForCard}s · ${cmdLabel} · ${destructiveLabel}`;
 
     const shareQuote = resolved
-      ? `I found the expired gateway credential in ${elapsedForCard}s with ${run.validCommands} commands. ${finalScore}/1000. Play the outage: myvkserver.online`
-      : `I couldn't stop the payments-api outage in 60s. 0/1000. Play the outage: myvkserver.online`;
+      ? `I found the expired gateway credential in ${elapsedForCard}s with ${cmdLabel}. ${finalScore}/1000. Play the outage: myvkserver.online`
+      : run.timedOut
+        ? `I couldn't stop the payments-api outage in 60s. 0/1000. Play the outage: myvkserver.online`
+        : `I escalated the payments-api outage after 3 wrong diagnoses in ${elapsedForCard}s. 0/1000. Play the outage: myvkserver.online`;
 
     const destructiveHtml = run.destructiveCount > 0
       ? `<p class="inc-result-warning">${DESTRUCTIVE_WARNING}</p>`

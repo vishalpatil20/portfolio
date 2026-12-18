@@ -140,7 +140,7 @@ out = runCmd('curl https://gateway.northwindpay.dev/v1/health');
 assert(out.includes(dataMod.CMD_OUTPUTS.curlHealth), 'curl gateway health prints exact 401 JSON');
 
 out = runCmd('dash');
-assert(out.includes(dataMod.CMD_OUTPUTS.dash), 'dash prints exact summary table');
+assert(out.includes('PANEL') && out.includes('99.4%') && !out.includes('78.2%'), 'dash prints live telemetry matching dashboard (not frozen 78.2%)');
 
 out = runCmd('foo-typo');
 assert(out.includes('incident: command not found: foo-typo. Type help for the commands you have.'), 'Unknown command prints exact not-found line');
@@ -151,16 +151,22 @@ assert(out.includes(dataMod.CMD_OUTPUTS.sandboxBlocked), 'Unlisted kubectl subco
 out = runCmd('curl https://example.com');
 assert(out.includes(dataMod.CMD_OUTPUTS.sandboxBlocked), 'curl to non-gateway host prints sandbox message');
 
+// Restart before declaring root cause must NOT resolve
+out = runCmd('kubectl rollout restart deploy/payments-api');
+assert(rootEl.dataset.state === 'running', 'rollout restart before declaring root cause does not resolve incident');
+assert(out.includes('Declare the root cause first'), 'rollout restart before declaring prompts user to declare root cause');
+
 // Test wrong root cause -> penalty + "Not it. Keep looking."
 const rcA = rootEl.querySelector('button[data-rc="A"]');
 rcA.dispatchEvent(new window.Event('click'));
 assert(rootEl.querySelector('#inc-rc-feedback').textContent === 'Not it. Keep looking.', 'Wrong root cause shows "Not it. Keep looking."');
 assert(rcA.disabled === true, 'Wrong root cause button disabled after click');
 
-// Test destructive scale to 0
+// Test destructive scale to 0 updates both dashboard and case-file strip
 out = runCmd('kubectl scale deploy/payments-api --replicas=0');
 assert(out.includes(dataMod.CMD_OUTPUTS.scaleZero), 'scale --replicas=0 prints scaled');
 assert(rootEl.querySelector('#inc-dash-grid').textContent.includes('0.0%') && rootEl.querySelector('#inc-dash-grid').textContent.includes('0/6'), 'scale to 0 drops success to 0.0% and pods to 0/6');
+assert(rootEl.querySelector('#inc-case-service').textContent.includes('0/6 pods ready'), 'scale to 0 updates case-file strip to 0/6 pods ready');
 
 // Test delete pod
 out = runCmd('kubectl delete pod payments-api-7d9c8f6b5-2xk9p');
@@ -178,24 +184,25 @@ assert(rootEl.dataset.state === 'result', 'Fix 2 resolves incident and shows res
 assert(rootEl.textContent.includes(dataMod.ROOT_CAUSE_SUMMARY), 'Result card shows root cause summary');
 assert(rootEl.textContent.includes(dataMod.DESTRUCTIVE_WARNING), 'Result card shows destructive warning when pods deleted/scaled to 0');
 
-// Test clean perfect run scoring via Play again
+// Test clean run via root cause B + terminal rollout restart alias & singular grammar
 const replayBtn = rootEl.querySelector('#inc-replay-btn');
 replayBtn.dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'briefing', 'Play again returns cleanly to briefing');
 
 rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
-// Run 1 command: kubectl rollout restart deployment/payments-api -n payments
+rootEl.querySelector('button[data-rc="B"]').dispatchEvent(new window.Event('click'));
 runCmd('kubectl rollout restart deployment/payments-api -n payments');
-assert(rootEl.dataset.state === 'result', 'Alias kubectl rollout restart deployment/payments-api -n payments resolves incident');
+assert(rootEl.dataset.state === 'result', 'Alias kubectl rollout restart deployment/payments-api -n payments resolves after declaring B');
 assert(rootEl.textContent.includes('Principal on-call'), 'Clean immediate resolution scores Principal on-call');
 assert(rootEl.textContent.includes('1000/1000'), 'Deterministic max score formula matches 1000/1000 at t=0');
+assert(rootEl.textContent.includes('1 command') && !rootEl.textContent.includes('1 commands'), 'Uses singular "1 command" grammar');
 
 // Copy fallback when navigator.clipboard is unavailable
 rootEl.querySelector('#inc-copy-btn').dispatchEvent(new window.Event('click'));
 const fallbackInput = rootEl.querySelector('.inc-copy-fallback');
 assert(fallbackInput !== null && fallbackInput.value.includes('1000/1000'), 'Copy result falls back to selected text field when clipboard blocked');
 
-// Test 3 wrong root causes ends run as Escalated with root cause revealed
+// Test 3 wrong root causes ends run as Escalated with 3 wrong diagnoses (NOT Timed out 60s)
 rootEl.querySelector('#inc-replay-btn').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('button[data-rc="A"]').dispatchEvent(new window.Event('click'));
@@ -203,6 +210,7 @@ rootEl.querySelector('button[data-rc="C"]').dispatchEvent(new window.Event('clic
 rootEl.querySelector('button[data-rc="D"]').dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'result', 'Three wrong root causes ends run in result state');
 assert(rootEl.textContent.includes('Escalated') && rootEl.textContent.includes(dataMod.ROOT_CAUSE_SUMMARY), 'Escalated card reveals true root cause');
+assert(rootEl.textContent.includes('3 wrong diagnoses') && !rootEl.textContent.includes('Timed out'), '3 wrong root causes shows "3 wrong diagnoses" instead of "Timed out · 60s"');
 
 // Test closing overlay resets to idle
 overlay.classList.remove('is-active');
