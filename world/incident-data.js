@@ -1,0 +1,170 @@
+// WORLD // 02 — 60-Second Incident Game Data
+// Pure static scenario data: zero network calls, zero randomness.
+
+export const INCIDENT_DURATION_SEC = 60;
+
+export const BRIEFING_COPY = {
+  title: 'INCIDENT 03:04',
+  subtitle: 'payments-api · namespace payments',
+  lead: 'Checkout success rate is falling.',
+  sublead: 'You have 60 seconds.',
+  cta: 'Start'
+};
+
+export const CASE_FILE = [
+  { label: 'Service', value: 'payments-api · 6/6 pods ready' },
+  { label: 'Last deploy', value: 'revision 3 (2.14.0), 6 minutes ago' },
+  { label: 'Region', value: 'europe-west1' },
+  { label: 'Paging', value: 'you, primary on-call' }
+];
+
+export const POD_NAMES = [
+  'payments-api-7d9c8f6b5-2xk9p',
+  'payments-api-7d9c8f6b5-h4t7m',
+  'payments-api-7d9c8f6b5-lq8wz',
+  'payments-api-7d9c8f6b5-n6v2r',
+  'payments-api-7d9c8f6b5-p3j5d',
+  'payments-api-7d9c8f6b5-z8b1c'
+];
+
+// Deterministic phase anchors (elapsed whole seconds -> metric values)
+export const PHASE_ANCHORS = [
+  { t: 0, success: 99.4, p99: 310, err5xx: 0.2, auth401: 0, retryQ: 12, nodeCpu: 61 },
+  { t: 15, success: 96.1, p99: 520, err5xx: 3.8, auth401: 41, retryQ: 90, nodeCpu: 72 },
+  { t: 40, success: 89.0, p99: 1400, err5xx: 11.2, auth401: 240, retryQ: 900, nodeCpu: 86 },
+  { t: 60, success: 78.2, p99: 2900, err5xx: 18.4, auth401: 412, retryQ: 2140, nodeCpu: 94 }
+];
+
+export const PHASE_EVENTS = {
+  circuitOpenSec: 15,
+  circuitOpenText: 'circuit breaker state=open upstream=gateway',
+  complaintSec: 45,
+  complaintText: '1 customer complaint: card declined at checkout'
+};
+
+export const CMD_OUTPUTS = {
+  help: `Commands
+  kubectl get pods                         list pods in namespace payments
+  kubectl logs <pod|deploy/name>           last 8 log lines
+  kubectl describe pod <name>              pod detail and events
+  kubectl rollout history deploy/payments-api
+  kubectl describe secret payments-gateway-key
+  kubectl rollout undo deploy/payments-api  roll back one revision
+  kubectl scale deploy/payments-api --replicas=0
+  curl <url>                               one HTTP request, from inside a pod
+  dash                                     dashboard summary
+  declare                                  name the root cause
+  clear                                    clear the terminal`,
+
+  getPods: `NAME                           READY   STATUS    RESTARTS   AGE
+payments-api-7d9c8f6b5-2xk9p   1/1     Running   0          6m
+payments-api-7d9c8f6b5-h4t7m   1/1     Running   0          6m
+payments-api-7d9c8f6b5-lq8wz   1/1     Running   0          6m
+payments-api-7d9c8f6b5-n6v2r   1/1     Running   0          6m
+payments-api-7d9c8f6b5-p3j5d   1/1     Running   0          6m
+payments-api-7d9c8f6b5-z8b1c   1/1     Running   0          6m`,
+
+  getPodsScaledZero: `No resources found in payments namespace.`,
+
+  logs: `03:04:02Z level=error msg="gateway charge failed" code=502 upstream_status=401 reason=credential_expired attempt=1/4 latency=41ms
+03:04:02Z level=warn  msg="retry scheduled" attempt=2/4 backoff=250ms
+03:04:02Z level=error msg="gateway charge failed" code=502 upstream_status=401 reason=credential_expired attempt=2/4 latency=38ms
+03:04:03Z level=warn  msg="retry scheduled" attempt=3/4 backoff=500ms
+03:04:03Z level=error msg="gateway charge failed" code=502 upstream_status=401 reason=credential_expired attempt=3/4 latency=44ms
+03:04:04Z level=warn  msg="retry scheduled" attempt=4/4 backoff=1000ms
+03:04:04Z level=error msg="charge failed after 4 attempts" order=ord_8f21 code=502
+03:04:04Z level=info  msg="circuit breaker state=half-open upstream=gateway"`,
+
+  describePod: `Name:             payments-api-7d9c8f6b5-2xk9p
+Node:             gke-prod-pool-2-8f3c/10.42.3.19
+Start Time:       Fri, 18 Dec 2026 02:58:41 +0000
+Status:           Running
+Restart Count:    0
+Environment:
+  GATEWAY_API_KEY:  <set to the key 'GATEWAY_API_KEY' in secret 'payments-gateway-key'>  Optional: false
+  GATEWAY_URL:      https://gateway.northwindpay.dev
+Conditions:
+  Ready  True
+Events:
+  Type    Reason   Age   From     Message
+  Normal  Pulled   6m    kubelet  Container image "registry.northwindpay.dev/payments-api:2.14.0" already present
+  Normal  Started  6m    kubelet  Started container payments-api`,
+
+  rolloutHistory: `deployment.apps/payments-api
+REVISION  CHANGE-CAUSE
+2         helm upgrade payments-api --set image.tag=2.13.6
+3         helm upgrade payments-api --set image.tag=2.14.0   (6 minutes ago)`,
+
+  describeSecret: `Name:         payments-gateway-key
+Namespace:    payments
+Type:         Opaque
+
+Data
+====
+GATEWAY_API_KEY:  84 bytes
+
+Annotations:
+  payments.northwindpay.dev/key-version:  5
+  payments.northwindpay.dev/synced-at:    2026-12-18T03:01:12Z
+  payments.northwindpay.dev/expires-at:   2027-03-18T03:00:00Z`,
+
+  curlHealth: `HTTP/1.1 401 Unauthorized
+content-type: application/json
+
+{"error":"credential_expired","key_version":4,"expired_at":"2026-12-18T03:00:00Z","current_version":5}`,
+
+  dash: `PANEL                NOW     60s AGO   TREND
+checkout success     78.2%   99.4%     falling
+p99 latency          2.9s    310ms     rising
+5xx rate             18.4%   0.2%      rising
+gateway 401/s        412     0         rising
+retry queue depth    2140    12        rising
+pods ready           6/6     6/6       steady
+node CPU (pool-2)    94%     61%       rising, nightly-batch`,
+
+  rolloutUndo: `deployment.apps/payments-api rolled back to revision 2`,
+
+  rolloutUndoAftermath: `[dash] success rate 71.9%, still falling. The rollback changed nothing.`,
+
+  scaleZero: `deployment.apps/payments-api scaled`,
+
+  scaleNodesStart: `gke-prod-pool-2 scaling from 3 to 4 nodes...`,
+
+  scaleNodesAftermath: `[dash] success rate still falling, gateway 401/s unchanged. Scaling nodes changed nothing.`,
+
+  rolloutRestart: `deployment.apps/payments-api restarted
+
+Rolling update: 1 of 6 pods replaced.
+6 of 6 pods ready with key version 5.
+
+[dash] checkout success 99.3% and recovering.
+[dash] gateway 401/s 0.
+
+Incident resolved. Root cause: expired gateway credential (key v4, expired 03:00).`,
+
+  sandboxBlocked: `incident: that command is not available in this sandbox.`
+};
+
+export const ROOT_CAUSE_OPTIONS = [
+  { id: 'A', label: 'Bad deploy: revision 3 (2.14.0) shipped a regression', correct: false },
+  { id: 'B', label: 'Expired gateway credential: pods hold key v4, which expired at 03:00', correct: true },
+  { id: 'C', label: 'Node saturation: gke-prod-pool-2-8f3c is out of CPU', correct: false },
+  { id: 'D', label: 'DNS: gateway.northwindpay.dev fails to resolve', correct: false }
+];
+
+export const FIX_OPTIONS = [
+  { id: '1', label: 'Roll back to revision 2', correct: false, action: 'rollback' },
+  { id: '2', label: 'Restart the deployment so pods pick up key v5', correct: true, action: 'restart' },
+  { id: '3', label: 'Scale the node pool up', correct: false, action: 'scaleNodes' }
+];
+
+export const SCORE_BANDS = [
+  { min: 800, title: 'Principal on-call', verdict: 'Paged first, not last.' },
+  { min: 600, title: 'Solid SRE', verdict: 'Clean diagnosis, no collateral damage.' },
+  { min: 400, title: 'Getting there', verdict: 'You found it. The clock found you first.' },
+  { min: 1, title: 'Rough shift', verdict: 'The postmortem will be long.' },
+  { min: 0, title: 'Escalated', verdict: 'The outage outlived you.' }
+];
+
+export const ROOT_CAUSE_SUMMARY = 'Expired gateway credential, key v4 expired at 03:00';
+export const DESTRUCTIVE_WARNING = 'You deleted production objects during an incident.';

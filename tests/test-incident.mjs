@@ -1,0 +1,224 @@
+/**
+ * tests/test-incident.mjs
+ * Comprehensive verification suite for WORLD // 02 (60-second incident game)
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { setupDOM, teardownDOM, getConsoleErrors } = require('./mock-dom.js');
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
+
+let passed = 0;
+let failed = 0;
+
+function assert(cond, msg) {
+  if (cond) {
+    console.log(`  ✓ ${msg}`);
+    passed++;
+  } else {
+    console.error(`  ✗ FAIL: ${msg}`);
+    failed++;
+  }
+}
+
+console.log('\n--- Running WORLD // 02 Incident Game Verification Suite ---');
+
+// 1. Static budgets & forbidden API checks
+const cssText = fs.readFileSync(path.join(ROOT_DIR, 'world/incident.css'), 'utf8');
+const dataText = fs.readFileSync(path.join(ROOT_DIR, 'world/incident-data.js'), 'utf8');
+const jsText = fs.readFileSync(path.join(ROOT_DIR, 'world/incident.js'), 'utf8');
+
+const cssBytes = Buffer.byteLength(cssText, 'utf8');
+const dataBytes = Buffer.byteLength(dataText, 'utf8');
+const jsBytes = Buffer.byteLength(jsText, 'utf8');
+const totalBytes = cssBytes + dataBytes + jsBytes;
+
+assert(cssBytes < 12 * 1024, `incident.css under 12 KB (${cssBytes} B)`);
+assert(dataBytes < 12 * 1024, `incident-data.js under 12 KB (${dataBytes} B)`);
+assert(jsBytes < 36 * 1024, `incident.js under 36 KB (${jsBytes} B)`);
+assert(totalBytes < 60 * 1024, `Total payload under 60 KB (${totalBytes} B)`);
+
+const combinedJs = dataText + '\n' + jsText;
+assert(!/\bMath\.random\b/.test(combinedJs), 'Zero Math.random calls');
+assert(!/\beval\s*\(/.test(combinedJs) && !/\bnew\s+Function\b/.test(combinedJs), 'Zero eval or new Function');
+assert(!/\bfetch\s*\(/.test(combinedJs) && !/\bXMLHttpRequest\b/.test(combinedJs), 'Zero network requests');
+assert(!/\blocalStorage\b/.test(combinedJs) && !/\bdocument\.cookie\b/.test(combinedJs), 'Zero localStorage or cookies');
+
+// 2. Setup mock DOM + MutationObserver shim for lifecycle testing
+const htmlContent = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+const { window, document } = setupDOM(htmlContent);
+
+const observers = [];
+global.MutationObserver = class MockMutationObserver {
+  constructor(cb) { this.cb = cb; }
+  observe(target) { observers.push({ target, cb: this.cb }); }
+  disconnect() {}
+};
+window.MutationObserver = global.MutationObserver;
+global.navigator = { clipboard: null };
+window.navigator = global.navigator;
+global.performance = { now: () => Date.now() };
+window.performance = global.performance;
+
+function triggerMutation(el) {
+  observers.forEach((o) => {
+    if (o.target === el) o.cb();
+  });
+}
+
+// Import ES modules
+const dataMod = await import('../world/incident-data.js');
+const { initIncidentGame } = await import('../world/incident.js');
+
+const overlay = document.getElementById('portal-world');
+const rootEl = document.getElementById('incident-game');
+assert(rootEl !== null && rootEl.dataset.state === 'idle', '#incident-game starts in idle state');
+
+// Initialize game
+initIncidentGame(rootEl);
+
+// Open overlay -> briefing
+overlay.classList.remove('hidden');
+overlay.classList.add('is-active');
+triggerMutation(overlay);
+
+assert(rootEl.dataset.state === 'briefing', 'Opening overlay transitions to briefing');
+assert(rootEl.textContent.includes('INCIDENT 03:04'), 'Briefing displays INCIDENT 03:04');
+assert(rootEl.textContent.includes('payments-api · namespace payments'), 'Briefing displays service/namespace');
+assert(rootEl.textContent.includes('Checkout success rate is falling.'), 'Briefing displays lead copy');
+assert(rootEl.textContent.includes('You have 60 seconds.'), 'Briefing displays 60 seconds copy');
+assert(rootEl.querySelector('.inc-briefing-clock').textContent.trim() === '60', 'Briefing displays 60 on clock');
+
+// Click Start -> running
+const startBtn = rootEl.querySelector('#inc-start-btn');
+startBtn.dispatchEvent(new window.Event('click'));
+assert(rootEl.dataset.state === 'running', 'Clicking Start transitions to running');
+assert(rootEl.textContent.includes('Simulated incident, no real cluster'), 'Simulation disclosure present');
+assert(rootEl.querySelectorAll('.inc-metric-card').length === 6, 'Dashboard renders 6 telemetry panels');
+
+function runCmd(cmd) {
+  const input = rootEl.querySelector('#inc-term-input');
+  const form = rootEl.querySelector('#inc-term-form');
+  input.value = cmd;
+  form.dispatchEvent(new window.Event('submit'));
+  const outEl = rootEl.querySelector('#inc-term-out');
+  return outEl ? outEl.textContent : '';
+}
+
+// Verify exact command outputs & aliases
+let out = runCmd('help');
+assert(out.includes(dataMod.CMD_OUTPUTS.help), 'help prints exact command table');
+
+out = runCmd('kubectl get pods');
+assert(out.includes(dataMod.CMD_OUTPUTS.getPods), 'kubectl get pods prints exact output');
+
+runCmd('clear');
+assert(rootEl.querySelector('#inc-term-out').textContent === '', 'clear clears terminal');
+
+out = runCmd('kubectl -n payments get pods');
+assert(out.includes(dataMod.CMD_OUTPUTS.getPods), 'alias kubectl -n payments get pods works');
+
+out = runCmd('kubectl logs');
+assert(out.includes(dataMod.CMD_OUTPUTS.logs), 'alias kubectl logs prints exact 8 lines');
+
+out = runCmd('kubectl describe pod payments-api-7d9c8f6b5-2xk9p');
+assert(out.includes(dataMod.CMD_OUTPUTS.describePod), 'kubectl describe pod prints exact detail');
+
+out = runCmd('kubectl rollout history deploy/payments-api');
+assert(out.includes(dataMod.CMD_OUTPUTS.rolloutHistory), 'kubectl rollout history prints exact output');
+
+out = runCmd('kubectl describe secret payments-gateway-key');
+assert(out.includes(dataMod.CMD_OUTPUTS.describeSecret), 'kubectl describe secret prints exact output');
+
+out = runCmd('curl https://gateway.northwindpay.dev/v1/health');
+assert(out.includes(dataMod.CMD_OUTPUTS.curlHealth), 'curl gateway health prints exact 401 JSON');
+
+out = runCmd('dash');
+assert(out.includes(dataMod.CMD_OUTPUTS.dash), 'dash prints exact summary table');
+
+out = runCmd('foo-typo');
+assert(out.includes('incident: command not found: foo-typo. Type help for the commands you have.'), 'Unknown command prints exact not-found line');
+
+out = runCmd('kubectl get secrets');
+assert(out.includes(dataMod.CMD_OUTPUTS.sandboxBlocked), 'Unlisted kubectl subcommand prints sandbox message');
+
+out = runCmd('curl https://example.com');
+assert(out.includes(dataMod.CMD_OUTPUTS.sandboxBlocked), 'curl to non-gateway host prints sandbox message');
+
+// Test wrong root cause -> penalty + "Not it. Keep looking."
+const rcA = rootEl.querySelector('button[data-rc="A"]');
+rcA.dispatchEvent(new window.Event('click'));
+assert(rootEl.querySelector('#inc-rc-feedback').textContent === 'Not it. Keep looking.', 'Wrong root cause shows "Not it. Keep looking."');
+assert(rcA.disabled === true, 'Wrong root cause button disabled after click');
+
+// Test destructive scale to 0
+out = runCmd('kubectl scale deploy/payments-api --replicas=0');
+assert(out.includes(dataMod.CMD_OUTPUTS.scaleZero), 'scale --replicas=0 prints scaled');
+assert(rootEl.querySelector('#inc-dash-grid').textContent.includes('0.0%') && rootEl.querySelector('#inc-dash-grid').textContent.includes('0/6'), 'scale to 0 drops success to 0.0% and pods to 0/6');
+
+// Test delete pod
+out = runCmd('kubectl delete pod payments-api-7d9c8f6b5-2xk9p');
+assert(out.includes('pod "payments-api-7d9c8f6b5-2xk9p" deleted'), 'delete pod prints exact deletion line');
+
+// Select correct root cause B -> resolving
+const rcB = rootEl.querySelector('button[data-rc="B"]');
+rcB.dispatchEvent(new window.Event('click'));
+assert(rootEl.dataset.state === 'resolving', 'Root cause B unlocks resolving state');
+
+// Select fix 2 -> result
+const fix2 = rootEl.querySelector('button[data-fix="2"]');
+fix2.dispatchEvent(new window.Event('click'));
+assert(rootEl.dataset.state === 'result', 'Fix 2 resolves incident and shows result card');
+assert(rootEl.textContent.includes(dataMod.ROOT_CAUSE_SUMMARY), 'Result card shows root cause summary');
+assert(rootEl.textContent.includes(dataMod.DESTRUCTIVE_WARNING), 'Result card shows destructive warning when pods deleted/scaled to 0');
+
+// Test clean perfect run scoring via Play again
+const replayBtn = rootEl.querySelector('#inc-replay-btn');
+replayBtn.dispatchEvent(new window.Event('click'));
+assert(rootEl.dataset.state === 'briefing', 'Play again returns cleanly to briefing');
+
+rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
+// Run 1 command: kubectl rollout restart deployment/payments-api -n payments
+runCmd('kubectl rollout restart deployment/payments-api -n payments');
+assert(rootEl.dataset.state === 'result', 'Alias kubectl rollout restart deployment/payments-api -n payments resolves incident');
+assert(rootEl.textContent.includes('Principal on-call'), 'Clean immediate resolution scores Principal on-call');
+assert(rootEl.textContent.includes('1000/1000'), 'Deterministic max score formula matches 1000/1000 at t=0');
+
+// Copy fallback when navigator.clipboard is unavailable
+rootEl.querySelector('#inc-copy-btn').dispatchEvent(new window.Event('click'));
+const fallbackInput = rootEl.querySelector('.inc-copy-fallback');
+assert(fallbackInput !== null && fallbackInput.value.includes('1000/1000'), 'Copy result falls back to selected text field when clipboard blocked');
+
+// Test 3 wrong root causes ends run as Escalated with root cause revealed
+rootEl.querySelector('#inc-replay-btn').dispatchEvent(new window.Event('click'));
+rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
+rootEl.querySelector('button[data-rc="A"]').dispatchEvent(new window.Event('click'));
+rootEl.querySelector('button[data-rc="C"]').dispatchEvent(new window.Event('click'));
+rootEl.querySelector('button[data-rc="D"]').dispatchEvent(new window.Event('click'));
+assert(rootEl.dataset.state === 'result', 'Three wrong root causes ends run in result state');
+assert(rootEl.textContent.includes('Escalated') && rootEl.textContent.includes(dataMod.ROOT_CAUSE_SUMMARY), 'Escalated card reveals true root cause');
+
+// Test closing overlay resets to idle
+overlay.classList.remove('is-active');
+overlay.classList.add('is-closing');
+triggerMutation(overlay);
+assert(rootEl.dataset.state === 'idle' && rootEl.innerHTML === '', 'Closing overlay resets game to idle and clears DOM');
+
+// Verify zero console errors
+const errors = getConsoleErrors();
+assert(errors.length === 0, `Zero console errors during full incident suite (errors: ${errors.length})`);
+
+teardownDOM();
+
+console.log(`\n==========================================`);
+console.log(`INCIDENT PASSED: ${passed}`);
+console.log(`INCIDENT FAILED: ${failed}`);
+console.log(`==========================================\n`);
+
+process.exit(failed > 0 ? 1 : 0);

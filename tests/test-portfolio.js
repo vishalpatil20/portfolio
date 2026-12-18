@@ -79,8 +79,8 @@ try {
 
   avatarTrigger.dispatchEvent(new window.Event('click'));
   assert(!portalWorld.classList.contains('hidden') && portalWorld.classList.contains('is-active'), 'Clicking portrait opens Portal World');
-  const portalTitle = portalWorld.querySelector('.portal-title');
-  assert(portalTitle && portalTitle.textContent.trim() === 'Hello World', 'Portal World displays Hello World');
+  const incidentRoot = portalWorld.querySelector('#incident-game');
+  assert(incidentRoot !== null && incidentRoot.getAttribute('data-state') === 'idle', 'Portal World mounts #incident-game container');
 
   portalExitBtn.dispatchEvent(new window.Event('click'));
   assert(!portalWorld.classList.contains('is-active') && portalWorld.classList.contains('is-closing'), 'Primary Back to Home pill closes Portal World');
