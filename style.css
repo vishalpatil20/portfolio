@@ -1190,7 +1190,45 @@ body.portal-open .site-header {
 }
 
 /* FOOTER ------------------------------------------------------------------- */
-.site-footer { padding: 28px 0; border-top: 1px solid var(--border-subtle); }
+.site-footer { padding: 32px 0 28px; border-top: 1px solid var(--border-subtle); overflow: hidden; }
+
+.footer-wordmark-wrap {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto 24px;
+  padding: 0 clamp(16px, 4vw, 48px);
+  text-align: center;
+  user-select: none;
+}
+
+.footer-wordmark {
+  margin: 0;
+  font-size: clamp(3.2rem, 13.5vw, 11.5rem);
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.footer-wm-bold {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.footer-wm-italic {
+  font-family: var(--font-serif, 'Instrument Serif', Georgia, serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.footer-wm-dot {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--accent);
+}
+
 .footer-container { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .footer-copy { font-size: 13px; color: var(--text-muted); }
 
