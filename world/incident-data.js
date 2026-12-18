@@ -13,9 +13,40 @@ export const BRIEFING_COPY = {
 
 export const CASE_FILE = [
   { label: 'Service', value: 'payments-api · 6/6 pods ready' },
-  { label: 'Last deploy', value: 'revision 3 (2.14.0), 6m ago' },
-  { label: 'Region', value: 'europe-west1' },
-  { label: 'Paging', value: 'you, primary on-call' }
+  { label: 'Last deploy', value: 'revision 3 (2.14.0), 6m ago' }
+];
+
+export const WAR_ROOM = [
+  {
+    role: 'SRE lead',
+    initials: 'RS',
+    lines: [
+      'Reproducing on my side.',
+      "It's 401s, not our 5xx.",
+      "What's your call?",
+      'Pods picked up v5. Green.'
+    ]
+  },
+  {
+    role: 'Payments PM',
+    initials: 'MK',
+    lines: [
+      'Checkout is down. How bad?',
+      'Two merchants asking for an update.',
+      'Say it and we ship the fix.',
+      'Merchants updated.'
+    ]
+  },
+  {
+    role: 'Director',
+    initials: 'AV',
+    lines: [
+      "What's the ETA?",
+      'Is this customer facing?',
+      'Then what are you waiting for?',
+      'Good. Write it up.'
+    ]
+  }
 ];
 
 export const POD_NAMES = [
@@ -47,21 +78,22 @@ export const BOOT_LOG = `[P1 ALERT · 03:04:01Z] payments-api checkout_success <
 03:04:04Z level=info  msg="circuit breaker state=half-open upstream=gateway"
 Type "help" for commands or "declare" when ready.`;
 
-export const CMD_OUTPUTS = {
-  help: `Commands
-  kubectl get pods                 list pods in payments
-  kubectl logs <pod|deploy/name>   last 8 log lines
-  kubectl describe pod <name>      pod detail & events
-  kubectl rollout history deploy/payments-api
-  kubectl describe secret payments-gateway-key
-  kubectl rollout restart deploy/payments-api
-  kubectl rollout undo deploy/payments-api
-  kubectl scale deploy/payments-api --replicas=0
-  curl <url>                       HTTP check from pod
-  dash                             live metrics table
-  declare                          focus decision panel
-  clear                            clear terminal`,
+export const HELP_ROWS = [
+  ['kubectl get pods', 'list pods in payments'],
+  ['kubectl logs <pod|deploy/name>', 'last 8 log lines'],
+  ['kubectl describe pod <name>', 'pod detail & events'],
+  ['kubectl rollout history deploy/payments-api', 'revision history'],
+  ['kubectl describe secret payments-gateway-key', 'secret metadata & mounts'],
+  ['kubectl rollout restart deploy/payments-api', 'restart pods after declaring'],
+  ['kubectl rollout undo deploy/payments-api', 'roll back one revision'],
+  ['kubectl scale deploy/payments-api --replicas=0', 'scale deployment to 0'],
+  ['curl <url>', 'HTTP check from pod'],
+  ['dash', 'live metrics table'],
+  ['declare', 'focus decision panel'],
+  ['clear', 'clear terminal']
+];
 
+export const CMD_OUTPUTS = {
   helpCompact: `Commands
   kubectl get pods
   kubectl logs deploy/payments-api
@@ -153,7 +185,6 @@ Incident resolved. Root cause: expired gateway credential (key v4, expired 03:00
   sandboxBlocked: `incident: that command is not available in this sandbox.`
 };
 
-// Hypotheses — require real investigation to distinguish
 export const ROOT_CAUSE_OPTIONS = [
   { id: 'A', label: 'The last deploy introduced a regression', correct: false },
   { id: 'B', label: 'An upstream dependency is rejecting our credentials', correct: true },
@@ -175,7 +206,18 @@ export const SCORE_BANDS = [
   { min: 0, title: 'Escalated', verdict: 'The outage outlived you.' }
 ];
 
+export const DEBRIEF = {
+  heading: 'What actually happened',
+  beats: [
+    { time: '03:00', text: 'the gateway rotated its signing key to v5. Kubernetes injects Secret environment variables only when a container starts, so the pods that started at 02:58 kept v4.' },
+    { time: '03:04', text: 'checkout success rate fell below 99% and the alert fired on the symptom, not the cause.' },
+    { time: '03:04:02', text: 'the gateway returned 401 and payments-api mapped it to a 502, which is why the dashboards pointed at the network.' },
+    { time: '03:06', text: 'the restart re-mounted the secret and the pods picked up v5.' }
+  ],
+  lesson: 'The deploy six minutes earlier was innocent, and the node at 94% was the nightly batch. Both were visible. Neither was the cause.',
+  hidden: 'a 401 in the gateway column, not a 5xx anywhere in our own metrics.'
+};
+
 export const ROOT_CAUSE_SUMMARY = 'Expired gateway credential, key v4 expired at 03:00';
 export const ROOT_CAUSE_HIDDEN = 'Unresolved — replay and inspect the cluster to find it';
-export const DEBRIEF_NOTE = 'Secret v5 synced at 03:01, but Kubernetes injects Secret env vars only at container start. Pods started at 02:58 kept v4 until rollout restart.';
 export const DESTRUCTIVE_WARNING = 'You deleted production objects during an incident.';

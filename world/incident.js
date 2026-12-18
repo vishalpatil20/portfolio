@@ -5,17 +5,19 @@ import {
   INCIDENT_DURATION_SEC,
   BRIEFING_COPY,
   CASE_FILE,
+  WAR_ROOM,
   POD_NAMES,
   PHASE_ANCHORS,
   PHASE_EVENTS,
   BOOT_LOG,
+  HELP_ROWS,
   CMD_OUTPUTS,
   ROOT_CAUSE_OPTIONS,
   FIX_OPTIONS,
   SCORE_BANDS,
+  DEBRIEF,
   ROOT_CAUSE_SUMMARY,
   ROOT_CAUSE_HIDDEN,
-  DEBRIEF_NOTE,
   DESTRUCTIVE_WARNING
 } from './incident-data.js';
 
@@ -99,8 +101,7 @@ function buildSpark(key, elapsedSec, sloVal, overrideVal) {
   const steps = 12;
   const samples = [];
   for (let i = 0; i <= steps; i++) {
-    const sampleT = Math.round((t * i) / steps);
-    const m = interpolateMetrics(sampleT);
+    const m = interpolateMetrics(Math.round((t * i) / steps));
     samples.push(overrideVal !== null && i === steps ? overrideVal : m[key]);
   }
   const allVals = [...PHASE_ANCHORS.map((a) => a[key]), ...samples, sloVal];
@@ -111,10 +112,8 @@ function buildSpark(key, elapsedSec, sloVal, overrideVal) {
 
   const coords = samples.map((val, idx) => [Number(((idx / steps) * 100).toFixed(1)), Number(mapY(val).toFixed(1))]);
   const linePts = coords.map(([x, y]) => `${x},${y}`).join(' ');
-  const areaPts = `0,22 ${linePts} 100,22`;
   const [lastX, lastY] = coords[coords.length - 1];
-  const sloY = Number(mapY(sloVal).toFixed(1));
-  return { linePts, areaPts, lastX, lastY, sloY };
+  return { linePts, areaPts: `0,22 ${linePts} 100,22`, lastX, lastY, sloY: Number(mapY(sloVal).toFixed(1)) };
 }
 
 function getScoreBand(score, resolved) {
@@ -136,6 +135,111 @@ function computeScore(run) {
   score -= run.rollbackCount * 60;
   score -= run.destructiveCount * 250;
   return Math.max(0, score);
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, h / 2, w / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.arcTo(x + w, y, x + w, y + rad, rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+  ctx.lineTo(x + rad, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rad, rad);
+  ctx.lineTo(x, y + rad);
+  ctx.arcTo(x, y, x + rad, y, rad);
+  ctx.closePath();
+}
+
+async function downloadShareImage({ score, bandTitle, resolved, elapsed, commands }) {
+  if (typeof document === 'undefined') return;
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch (_) {}
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 2400;
+  canvas.height = 1260;
+  const ctx = canvas.getContext && canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.scale(2, 2);
+  const mono = '"JetBrains Mono", ui-monospace, monospace';
+  const display = '"Space Grotesk", system-ui, sans-serif';
+  const pad = 64;
+  const rightX = 1200 - pad;
+  const bandColor = score >= 800 ? '#4ade80' : score >= 600 ? '#38bdf8' : score >= 400 ? '#fbbf24' : '#f87171';
+
+  // 1. Background
+  ctx.fillStyle = '#07090e';
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // 2. Top left
+  ctx.font = `600 22px ${mono}`;
+  ctx.fillStyle = '#8b95a5';
+  ctx.textAlign = 'left';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0.08em';
+  ctx.fillText('INCIDENT 03:04 · payments-api', pad, 88);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+  // 3. Top right
+  ctx.fillStyle = '#38bdf8';
+  ctx.textAlign = 'right';
+  ctx.fillText('myvkserver.online', rightX, 88);
+  ctx.textAlign = 'left';
+
+  // 4. Score
+  const scoreStr = String(score);
+  ctx.font = `700 200px ${display}`;
+  ctx.fillStyle = '#f4f6fb';
+  ctx.fillText(scoreStr, pad, 330);
+  const scoreW = ctx.measureText(scoreStr).width;
+
+  // 5. / 1000
+  ctx.font = `600 28px ${mono}`;
+  ctx.fillStyle = '#8b95a5';
+  ctx.fillText('/ 1000', pad + scoreW + 16, 330);
+
+  // 6. Band pill
+  ctx.font = `600 26px ${display}`;
+  const pillW = Math.ceil(ctx.measureText(bandTitle).width) + 44;
+  drawRoundedRect(ctx, pad, 372, pillW, 52, 999);
+  ctx.strokeStyle = bandColor;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = bandColor;
+  ctx.fillText(bandTitle, pad + 22, 407);
+
+  // 7. Meta line
+  ctx.font = `600 24px ${mono}`;
+  ctx.fillStyle = '#c9d2e0';
+  const metaText = resolved
+    ? `Resolved in ${elapsed}s · ${plural(commands, 'command')}`
+    : `Outcome: timed out · ${plural(commands, 'command')}`;
+  ctx.fillText(metaText, pad, 478);
+
+  // 8. Hairline
+  ctx.strokeStyle = '#1e2733';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad, 560);
+  ctx.lineTo(rightX, 560);
+  ctx.stroke();
+
+  // 9. Footer
+  ctx.font = `600 20px ${mono}`;
+  ctx.fillStyle = '#8b95a5';
+  ctx.fillText('Play it: myvkserver.online/world', pad, 596);
+  ctx.textAlign = 'right';
+  ctx.fillText('Vishal B Patil', rightX, 596);
+  ctx.textAlign = 'left';
+
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `incident-03-04-${score}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 function parseKubectl(tokens) {
@@ -267,15 +371,47 @@ export function initIncidentGame(rootEl) {
       fixPending: false,
       circuitLogged: false,
       complaintLogged: false,
+      warRoomStage: -1,
       announcedMarks: { 30: false, 10: false, 5: false },
       history: [],
       historyIdx: -1
     };
   }
 
-  function writeToPre(text) {
+  function writeToTerm(text) {
     if (!dom.termOut) return;
-    dom.termOut.textContent += `${dom.termOut.textContent ? '\n' : ''}${text}`;
+    const div = document.createElement('div');
+    div.className = 'inc-term-line';
+    div.textContent = text;
+    dom.termOut.appendChild(div);
+    dom.termOut.scrollTop = dom.termOut.scrollHeight;
+  }
+
+  function appendHelpOutput() {
+    if (!dom.termOut) return;
+    const narrow = typeof window !== 'undefined' && (window.innerWidth || 1280) <= 480;
+    if (narrow) {
+      writeToTerm(CMD_OUTPUTS.helpCompact);
+      return;
+    }
+    const header = document.createElement('div');
+    header.className = 'inc-term-line';
+    header.textContent = 'Commands';
+    dom.termOut.appendChild(header);
+
+    const grid = document.createElement('div');
+    grid.className = 'inc-help-grid';
+    HELP_ROWS.forEach(([cmd, desc]) => {
+      const cEl = document.createElement('span');
+      cEl.className = 'inc-help-cmd';
+      cEl.textContent = cmd;
+      const dEl = document.createElement('span');
+      dEl.className = 'inc-help-desc';
+      dEl.textContent = desc;
+      grid.appendChild(cEl);
+      grid.appendChild(dEl);
+    });
+    dom.termOut.appendChild(grid);
     dom.termOut.scrollTop = dom.termOut.scrollHeight;
   }
 
@@ -293,40 +429,51 @@ export function initIncidentGame(rootEl) {
             const batch = queuedAutoLines.join('\n');
             queuedAutoLines = [];
             lastAutoAnnounceMs = Date.now();
-            writeToPre(batch);
+            writeToTerm(batch);
           }, 2000 - delta);
         }
         return;
       }
       lastAutoAnnounceMs = now;
     }
-    writeToPre(text);
+    writeToTerm(text);
+  }
+
+  function updateWarRoom() {
+    if (!run || !dom.wrLines || dom.wrLines.length === 0) return;
+    const m = interpolateMetrics(run.elapsedSec);
+    const stage = run.resolved
+      ? 3
+      : run.rootCauseFound
+        ? 2
+        : (run.provedSecret || m.auth401 >= 100)
+          ? 1
+          : 0;
+    if (stage === run.warRoomStage) return;
+    run.warRoomStage = stage;
+    WAR_ROOM.forEach((member, idx) => {
+      if (dom.wrLines[idx]) dom.wrLines[idx].textContent = member.lines[stage];
+    });
   }
 
   function renderBriefing() {
     clearAllTimers();
     resetRunData();
     setState('briefing');
-    rootEl.innerHTML = `
-      <div class="inc-briefing">
-        <div class="inc-pager-bar">
-          <span class="inc-pager-sev"><span class="inc-pager-dot" aria-hidden="true"></span>P1 · TRIGGERED · 03:04 UTC</span>
-          <span class="inc-briefing-clock" aria-hidden="true">${INCIDENT_DURATION_SEC}</span>
-        </div>
-        <div class="inc-briefing-inner">
-          <h2 class="inc-briefing-title">${BRIEFING_COPY.title}</h2>
-          <p class="inc-briefing-sub">${BRIEFING_COPY.subtitle}</p>
-          <p class="inc-briefing-body">${BRIEFING_COPY.lead}</p>
-          <p class="inc-briefing-body">${BRIEFING_COPY.sublead}</p>
-          <div class="inc-pager-meta">
-            <span>europe-west1</span>
-            <span>6 pods · GKE</span>
-            <span>primary on-call: you</span>
-          </div>
-          <button type="button" class="inc-btn inc-btn-primary inc-btn-block" id="inc-start-btn">${BRIEFING_COPY.cta}</button>
-        </div>
-      </div>
-    `;
+    rootEl.innerHTML = `<div class="inc-briefing">
+<div class="inc-pager-bar">
+<span class="inc-pager-sev"><span class="inc-pager-dot" aria-hidden="true"></span>P1 · TRIGGERED · 03:04 UTC</span>
+<span class="inc-briefing-clock" aria-hidden="true">${INCIDENT_DURATION_SEC}</span>
+</div>
+<div class="inc-briefing-inner">
+<h2 class="inc-briefing-title">${BRIEFING_COPY.title}</h2>
+<p class="inc-briefing-sub">${BRIEFING_COPY.subtitle}</p>
+<p class="inc-briefing-body">${BRIEFING_COPY.lead}</p>
+<p class="inc-briefing-body">${BRIEFING_COPY.sublead}</p>
+<div class="inc-pager-meta"><span>europe-west1</span><span>6 pods · GKE</span><span>primary on-call: you</span></div>
+<button type="button" class="inc-btn inc-btn-primary inc-btn-block" id="inc-start-btn">${BRIEFING_COPY.cta}</button>
+</div>
+</div>`;
     const startBtn = rootEl.querySelector('#inc-start-btn');
     if (startBtn) {
       startBtn.addEventListener('click', startGame);
@@ -335,26 +482,21 @@ export function initIncidentGame(rootEl) {
   }
 
   function renderActiveShell() {
-    const caseRows = CASE_FILE.map((row, idx) => `
-      <div class="inc-case-row">
-        <span class="inc-case-label">${row.label}</span>
-        <span class="inc-case-val"${idx === 0 ? ' id="inc-case-service"' : ''}>${row.value}</span>
-      </div>
-    `).join('');
+    const caseRows = CASE_FILE.map((row, idx) =>
+      `<div class="inc-case-row"><span class="inc-case-label">${row.label}</span><span class="inc-case-val"${idx === 0 ? ' id="inc-case-service"' : ''}>${row.value}</span></div>`
+    ).join('');
 
-    const rcButtons = ROOT_CAUSE_OPTIONS.map((opt) => `
-      <button type="button" class="inc-option-btn" data-rc="${opt.id}">
-        <span class="inc-option-key">${opt.id}</span>
-        <span>${opt.label}</span>
-      </button>
-    `).join('');
+    const warRoomTiles = WAR_ROOM.map((m, idx) =>
+      `<div class="inc-wr-tile"><span class="inc-wr-avatar" aria-hidden="true">${m.initials}</span><div class="inc-wr-body"><span class="inc-wr-role">${m.role}</span><span class="inc-wr-line" data-wr="${idx}">${m.lines[0]}</span></div></div>`
+    ).join('');
 
-    const fixButtons = FIX_OPTIONS.map((opt) => `
-      <button type="button" class="inc-option-btn" data-fix="${opt.id}" disabled>
-        <span class="inc-option-key">${opt.id}</span>
-        <span>${opt.label}</span>
-      </button>
-    `).join('');
+    const rcButtons = ROOT_CAUSE_OPTIONS.map((opt) =>
+      `<button type="button" class="inc-option-btn" data-rc="${opt.id}"><span class="inc-option-key">${opt.id}</span><span>${opt.label}</span></button>`
+    ).join('');
+
+    const fixButtons = FIX_OPTIONS.map((opt) =>
+      `<button type="button" class="inc-option-btn" data-fix="${opt.id}" disabled><span class="inc-option-key">${opt.id}</span><span>${opt.label}</span></button>`
+    ).join('');
 
     rootEl.innerHTML = `<div class="inc-shell">
 <div class="inc-sr-only" aria-live="polite" id="inc-sr-timer"></div>
@@ -362,13 +504,14 @@ export function initIncidentGame(rootEl) {
 <div class="inc-case-file" aria-label="Incident case file">${caseRows}</div>
 <div class="inc-clock-box"><span class="inc-clock-label">Left</span><span class="inc-clock-value" id="inc-clock" aria-hidden="true">60s</span></div>
 </div>
+<div class="inc-war-room" id="inc-war-room" aria-label="War room">${warRoomTiles}</div>
 <div class="inc-alert-bar" id="inc-alert-bar" hidden></div>
 <div class="inc-dash-grid" id="inc-dash-grid" aria-label="Service telemetry"></div>
 <div class="inc-workspace">
 <div class="inc-terminal-wrap">
 <div class="inc-terminal">
 <div class="inc-terminal-bar"><span>payments-api · gke-prod</span><span>type help for commands</span></div>
-<pre class="inc-terminal-output" id="inc-term-out" aria-live="polite"></pre>
+<div class="inc-terminal-output" id="inc-term-out" role="log" aria-live="polite"></div>
 <form class="inc-terminal-form" id="inc-term-form" autocomplete="off">
 <label class="inc-prompt" for="inc-term-input">oncall@prod:~$</label>
 <input type="text" id="inc-term-input" class="inc-terminal-input" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="kubectl get pods">
@@ -378,7 +521,7 @@ export function initIncidentGame(rootEl) {
 </div>
 <section class="inc-decision" aria-label="Incident declaration">
 <div class="inc-decision-block">
-<div class="inc-decision-head"><h3 class="inc-decision-title">1. Root cause</h3><span class="inc-decision-hint" id="inc-rc-status">3 tries</span></div>
+<div class="inc-decision-head"><h3 class="inc-decision-title">1. Root cause</h3><span class="inc-decision-hint" id="inc-rc-status">wrong pick: -20s</span></div>
 <div class="inc-option-list" id="inc-rc-list">${rcButtons}</div>
 <p class="inc-feedback" id="inc-rc-feedback" aria-live="polite"></p>
 </div>
@@ -394,6 +537,7 @@ export function initIncidentGame(rootEl) {
     const q = (sel) => rootEl.querySelector(sel);
     dom = {
       srTimer: q('#inc-sr-timer'), caseService: q('#inc-case-service'), clock: q('#inc-clock'),
+      wrLines: Array.from(rootEl.querySelectorAll('.inc-wr-line')),
       alertBar: q('#inc-alert-bar'), dashGrid: q('#inc-dash-grid'), termOut: q('#inc-term-out'),
       termForm: q('#inc-term-form'), termInput: q('#inc-term-input'), rcList: q('#inc-rc-list'),
       rcStatus: q('#inc-rc-status'), rcFeedback: q('#inc-rc-feedback'), fixList: q('#inc-fix-list'),
@@ -435,22 +579,11 @@ export function initIncidentGame(rootEl) {
       { label: 'Node CPU (pool-2)', value: `${m.nodeCpu}%`, was: 'nightly-batch', trend: '↑ rising', st: mkState(cLvl), sp: buildSpark('nodeCpu', run.elapsedSec, 80, null) }
     ];
 
-    dom.dashGrid.innerHTML = panels.map((p) => `
-      <div class="inc-metric-card ${p.st.card}">
-        <span class="inc-metric-label">${p.label}</span>
-        <span class="inc-metric-value ${p.st.txt}">${p.value}</span>
-        <div class="inc-metric-meta">
-          <span>${p.was}</span>
-          <span class="inc-metric-trend ${p.st.txt}">${p.trend}</span>
-        </div>
-        <svg class="inc-spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">
-          <line class="inc-spark-slo" x1="0" y1="${p.sp.sloY}" x2="100" y2="${p.sp.sloY}"></line>
-          <polygon class="inc-spark-area" fill="${p.st.hex}" points="${p.sp.areaPts}"></polygon>
-          <polyline class="inc-spark-line" stroke="${p.st.hex}" points="${p.sp.linePts}"></polyline>
-          <circle class="inc-spark-dot" cx="${p.sp.lastX}" cy="${p.sp.lastY}" r="2.4" fill="${p.st.hex}"></circle>
-        </svg>
-      </div>
-    `).join('');
+    dom.dashGrid.innerHTML = panels.map((p) =>
+      `<div class="inc-metric-card ${p.st.card}"><span class="inc-metric-label">${p.label}</span><span class="inc-metric-value ${p.st.txt}">${p.value}</span><div class="inc-metric-meta"><span>${p.was}</span><span class="inc-metric-trend ${p.st.txt}">${p.trend}</span></div><svg class="inc-spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><line class="inc-spark-slo" x1="0" y1="${p.sp.sloY}" x2="100" y2="${p.sp.sloY}"></line><polygon class="inc-spark-area" fill="${p.st.hex}" points="${p.sp.areaPts}"></polygon><polyline class="inc-spark-line" stroke="${p.st.hex}" points="${p.sp.linePts}"></polyline><circle class="inc-spark-dot" cx="${p.sp.lastX}" cy="${p.sp.lastY}" r="2.4" fill="${p.st.hex}"></circle></svg></div>`
+    ).join('');
+
+    updateWarRoom();
   }
 
   function updateClock() {
@@ -502,9 +635,7 @@ export function initIncidentGame(rootEl) {
     appendTerminal(BOOT_LOG);
     tickInterval = setInterval(updateClock, 250);
     if (dom.termInput) {
-      if (typeof dom.termInput.scrollIntoView === 'function') {
-        dom.termInput.scrollIntoView({ behavior: 'auto', block: 'center' });
-      }
+      if (typeof dom.termInput.scrollIntoView === 'function') dom.termInput.scrollIntoView({ behavior: 'auto', block: 'center' });
       if (typeof dom.termInput.focus === 'function') dom.termInput.focus();
     }
   }
@@ -545,16 +676,23 @@ export function initIncidentGame(rootEl) {
 
     const parsed = parseCommand(trimmed);
     if (parsed.type === 'clear') {
-      dom.termOut.textContent = '';
+      dom.termOut.innerHTML = '';
       return;
     }
 
     appendTerminal(`oncall@prod:~$ ${trimmed}`);
 
+    if (parsed.type === 'help') {
+      run.validCommands += 1;
+      appendHelpOutput();
+      return;
+    }
+
     if (parsed.type === 'logs' || parsed.type === 'curlHealth') {
       run.validCommands += 1;
       run.provedSecret = true;
       appendTerminal(parsed.type === 'logs' ? CMD_OUTPUTS.logs : CMD_OUTPUTS.curlHealth);
+      updateWarRoom();
       if (state === 'resolving' && dom.rcStatus && dom.rcFeedback) {
         dom.rcStatus.textContent = 'Verified';
         dom.rcFeedback.textContent = 'Evidence verified (+400). Choose remediation.';
@@ -564,7 +702,6 @@ export function initIncidentGame(rootEl) {
     }
 
     const staticMap = {
-      help: (typeof window !== 'undefined' && (window.innerWidth || 1280) <= 480) ? CMD_OUTPUTS.helpCompact : CMD_OUTPUTS.help,
       rolloutHistory: CMD_OUTPUTS.rolloutHistory,
       describeSecret: CMD_OUTPUTS.describeSecret
     };
@@ -659,27 +796,18 @@ export function initIncidentGame(rootEl) {
       dom.rcFeedback.className = run.provedSecret ? 'inc-feedback inc-status-ok' : 'inc-feedback';
 
       setState('resolving');
+      updateWarRoom();
       dom.fixStatus.textContent = 'Pick one';
       dom.fixList.querySelectorAll('button').forEach((b) => { b.disabled = false; });
       const firstFix = dom.fixList.querySelector('button');
       if (firstFix && typeof firstFix.focus === 'function') firstFix.focus();
     } else {
       run.wrongRootCauseCount += 1;
-      run.penaltySec += 6;
+      run.penaltySec += 20;
       btn.disabled = true;
       btn.classList.add('inc-is-wrong');
-      const left = 3 - run.wrongRootCauseCount;
-      dom.rcStatus.textContent = left > 0 ? `${left} ${left === 1 ? 'try' : 'tries'} left` : 'Escalated';
-      dom.rcFeedback.textContent = left === 1
-        ? 'Not it (-6s, -100 pts). Last try before escalation.'
-        : `Not it (-6s, -100 pts). ${left} tries left.`;
+      dom.rcFeedback.textContent = 'Not it (-20s, -100 pts). Keep going.';
       dom.rcFeedback.className = 'inc-feedback inc-status-fail';
-
-      if (run.wrongRootCauseCount >= 3) {
-        run.elapsedSec = Math.max(1, Math.min(INCIDENT_DURATION_SEC, Math.floor((Date.now() - run.startMs) / 1000)));
-        finishGame(false);
-        return;
-      }
       updateClock();
     }
   }
@@ -735,6 +863,7 @@ export function initIncidentGame(rootEl) {
     if (resolved) {
       run.scaledToZero = false;
       run.deletedPodPending = false;
+      updateWarRoom();
     }
     setState('result');
 
@@ -745,13 +874,11 @@ export function initIncidentGame(rootEl) {
 
     const cmdLabel = plural(run.validCommands, 'command');
     const destructiveLabel = plural(run.destructiveCount, 'destructive action');
-    const elapsedForCard = run.timedOut ? INCIDENT_DURATION_SEC : Math.max(1, run.elapsedSec);
+    const elapsedForCard = resolved ? Math.max(1, run.elapsedSec) : INCIDENT_DURATION_SEC;
 
     const summaryMeta = resolved
       ? `${elapsedForCard}s · ${cmdLabel} · ${destructiveLabel}`
-      : run.timedOut
-        ? `Timed out · ${INCIDENT_DURATION_SEC}s · ${cmdLabel} · ${destructiveLabel}`
-        : `3 wrong diagnoses · ${elapsedForCard}s · ${cmdLabel} · ${destructiveLabel}`;
+      : `Timed out · ${INCIDENT_DURATION_SEC}s · ${cmdLabel} · ${destructiveLabel}`;
 
     const rootCauseLine = !resolved
       ? ROOT_CAUSE_HIDDEN
@@ -759,18 +886,23 @@ export function initIncidentGame(rootEl) {
         ? ROOT_CAUSE_SUMMARY
         : 'Upstream credential rejection (unverified — inspect logs or curl gateway for +400)';
 
-    const debriefHtml = resolved && run.provedSecret
-      ? `<div class="inc-result-row"><span class="inc-result-key">Debrief</span><span class="inc-result-val">${DEBRIEF_NOTE}</span></div>`
-      : '';
-
     const shareQuote = resolved
       ? `I resolved the payments-api outage in ${elapsedForCard}s with ${cmdLabel}. ${finalScore}/1000 (${band.title}). Play it: myvkserver.online`
-      : run.timedOut
-        ? `I couldn't stop the payments-api outage in 60s. 0/1000. Play it: myvkserver.online`
-        : `I escalated the payments-api outage after 3 wrong diagnoses in ${elapsedForCard}s. 0/1000. Play it: myvkserver.online`;
+      : `I couldn't stop the payments-api outage in 60s. 0/1000. Play it: myvkserver.online`;
 
     const destructiveHtml = run.destructiveCount > 0
       ? `<p class="inc-result-warning">${DESTRUCTIVE_WARNING}</p>`
+      : '';
+
+    const debriefHtml = resolved && run.provedSecret
+      ? `<section class="inc-debrief" aria-label="Incident debrief">
+<h3 class="inc-debrief-title">${DEBRIEF.heading}</h3>
+<ol class="inc-debrief-list">${DEBRIEF.beats.map((b) => `<li class="inc-debrief-beat"><span class="inc-debrief-time">${b.time}</span><span class="inc-debrief-text">${b.text}</span></li>`).join('')}</ol>
+<div class="inc-debrief-notes">
+<p><span class="inc-debrief-k">Lesson:</span>"${DEBRIEF.lesson}"</p>
+<p><span class="inc-debrief-k">What the dashboard hid:</span>"${DEBRIEF.hidden}"</p>
+</div>
+</section>`
       : '';
 
     rootEl.innerHTML = `<div class="inc-result-wrap">
@@ -782,15 +914,16 @@ ${destructiveHtml}
 <div class="inc-result-meta">
 <div class="inc-result-row"><span class="inc-result-key">Root cause</span><span class="inc-result-val">${rootCauseLine}</span></div>
 <div class="inc-result-row"><span class="inc-result-key">${resolved ? 'Fixed in' : 'Outcome'}</span><span class="inc-result-val">${summaryMeta}</span></div>
-${debriefHtml}
 </div>
 <p class="inc-result-quote" id="inc-share-quote">"${shareQuote}"</p>
 <div id="inc-copy-fallback-slot"></div>
 </div>
+${debriefHtml}
 <div class="inc-result-actions">
 <button type="button" class="inc-btn inc-btn-primary" id="inc-copy-btn">Copy result</button>
-<button type="button" class="inc-btn" id="inc-replay-btn">Play again</button>
+<button type="button" class="inc-btn" id="inc-dl-btn">Download image</button>
 <button type="button" class="inc-btn" id="inc-home-btn">Back to Home</button>
+<button type="button" class="inc-btn" id="inc-replay-btn">Play again</button>
 </div>
 </div>`;
 
@@ -800,12 +933,8 @@ ${debriefHtml}
       const step = (now) => {
         const progress = Math.min(1, ((now || Date.now()) - animStart) / 400);
         scoreEl.textContent = String(Math.round(finalScore * progress));
-        if (progress < 1) {
-          scoreRaf = requestAnimationFrame(step);
-        } else {
-          scoreEl.textContent = String(finalScore);
-          scoreRaf = null;
-        }
+        if (progress < 1) scoreRaf = requestAnimationFrame(step);
+        else { scoreEl.textContent = String(finalScore); scoreRaf = null; }
       };
       scoreRaf = requestAnimationFrame(step);
     } else if (scoreEl) {
@@ -813,6 +942,7 @@ ${debriefHtml}
     }
 
     const copyBtn = rootEl.querySelector('#inc-copy-btn');
+    const dlBtn = rootEl.querySelector('#inc-dl-btn');
     const replayBtn = rootEl.querySelector('#inc-replay-btn');
     const homeBtn = rootEl.querySelector('#inc-home-btn');
     const fallbackSlot = rootEl.querySelector('#inc-copy-fallback-slot');
@@ -844,6 +974,18 @@ ${debriefHtml}
         }
       });
       if (typeof copyBtn.focus === 'function') copyBtn.focus({ preventScroll: true });
+    }
+
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => {
+        downloadShareImage({
+          score: finalScore,
+          bandTitle: band.title,
+          resolved,
+          elapsed: elapsedForCard,
+          commands: run.validCommands
+        });
+      });
     }
 
     if (replayBtn) replayBtn.addEventListener('click', renderBriefing);
