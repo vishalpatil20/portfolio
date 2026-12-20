@@ -57,8 +57,8 @@
 .inc-tb-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .inc-tb-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;background:#1c212c;border:1px solid #2a3140;color:#cbd5e1;font-size:11px}
 .inc-tb-badge{padding:1px 6px;border-radius:9999px;background:#38bdf8;color:#07090e;font-weight:700;font-size:10px}
-.inc-tb-leave{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:6px;border:0;background:#c4314b;color:#ffffff;font-family:var(--inc-d);font-size:12.5px;font-weight:600;cursor:pointer;transition:background-color 140ms ease}
-.inc-tb-leave:hover{background:#dc2626}
+.inc-tb-leave{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:6px;border:1px solid #2e3442;background:transparent;color:#94a3b8;font-family:var(--inc-d);font-size:12px;font-weight:500;cursor:pointer;transition:color 140ms ease,border-color 140ms ease,background-color 140ms ease}
+.inc-tb-leave:hover{color:#f1f5f9;border-color:#4b5563;background:#1a1f2a}
 
 /* Teams Stage: Screen-Share Left + 4-Tile Call Grid Right */
 .inc-teams-stage{display:grid;grid-template-columns:minmax(0,1fr) 224px;gap:10px;align-items:stretch}
@@ -106,8 +106,8 @@
 .inc-terminal-wrap{min-width:0}
 .inc-terminal{flex:1;background:#0d1014;border:1px solid #23262b;border-radius:8px;overflow:hidden}
 .inc-terminal-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-bottom:1px solid #23262b;background:#101318;font-size:11.5px;color:#94a3b8}
-.inc-terminal-output{margin:0;padding:11px 12px;flex:1;min-height:210px;max-height:calc(100dvh - 320px);overflow-y:auto;overflow-x:hidden;font-family:inherit;font-size:12.5px;line-height:1.6;color:#e2e8f0;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
-.inc-term-line{white-space:pre-wrap;overflow-wrap:anywhere}
+.inc-terminal-output{margin:0;padding:11px 12px;flex:1;min-height:210px;max-height:calc(100dvh - 360px);overflow-y:auto;overflow-x:hidden;font-family:inherit;font-size:12.5px;line-height:1.6;color:#e2e8f0;white-space:pre-wrap;overflow-wrap:break-word;tab-size:2}
+.inc-term-line{white-space:pre-wrap;overflow-wrap:break-word}
 .inc-help-grid{display:grid;grid-template-columns:max-content 1fr;column-gap:16px;row-gap:3px;margin:2px 0 4px}
 .inc-help-cmd{color:#e2e8f0}
 .inc-help-desc{color:#94a3b8}
@@ -132,26 +132,27 @@
 .inc-feedback.inc-status-fail{color:#f87171}
 .inc-feedback.inc-status-ok{color:#4ade80}
 
-/* Teams Notification Popups (bottom-left on desktop, clear of rail & cards) */
-.inc-chat-popups{position:fixed;bottom:16px;left:20px;z-index:960;width:324px;max-width:calc(100vw - 24px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
-.inc-chat-toast{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:rgba(20,24,34,.97);border:1px solid #30374a;border-left:3px solid #6264a7;border-radius:8px;box-shadow:0 14px 32px rgba(0,0,0,.62);animation:inc-pop-in 240ms cubic-bezier(.16,1,.3,1)}
+/* Docked War-Room Message Strip (above terminal, never overlaps prompt) */
+.inc-chat-popups{display:flex;flex-direction:column;gap:6px;min-height:42px;pointer-events:none}
+.inc-chat-popups:empty{display:none}
+.inc-chat-toast{display:flex;align-items:center;gap:10px;padding:7px 11px;background:#121620;border:1px solid #283042;border-left:3px solid #6264a7;border-radius:8px;animation:inc-pop-in 200ms cubic-bezier(.16,1,.3,1)}
 .inc-chat-toast.inc-tone-fail{border-left-color:#f87171}
 .inc-chat-toast.inc-tone-warn{border-left-color:#fbbf24}
 .inc-chat-toast.inc-tone-ok{border-left-color:#4ade80}
 .inc-chat-toast.inc-tone-cyan{border-left-color:#38bdf8}
-.inc-chat-toast.inc-is-out{opacity:0;transform:translateX(-14px);transition:opacity 220ms ease,transform 220ms ease}
-.inc-chat-av{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#1e2433;border:1px solid #3c465e;color:#f1f5f9;font-family:var(--inc-m);font-size:11px;font-weight:700;flex-shrink:0}
+.inc-chat-toast.inc-is-out{opacity:0;transform:translateY(-4px);transition:opacity 200ms ease,transform 200ms ease}
+.inc-chat-av{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#1e2433;border:1px solid #3c465e;color:#f1f5f9;font-family:var(--inc-m);font-size:10px;font-weight:700;flex-shrink:0}
 .inc-tone-fail .inc-chat-av{border-color:#f87171;color:#fca5a5}
 .inc-tone-warn .inc-chat-av{border-color:#fbbf24;color:#fde68a}
 .inc-tone-ok .inc-chat-av{border-color:#4ade80;color:#86efac}
 .inc-tone-cyan .inc-chat-av{border-color:#38bdf8;color:#7dd3fc}
-.inc-chat-body{min-width:0;flex:1}
-.inc-chat-meta{display:flex;align-items:center;gap:6px;margin-bottom:2px;font-size:11px;line-height:1.2}
+.inc-chat-body{min-width:0;flex:1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.inc-chat-meta{display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1.2;flex-shrink:0}
 .inc-chat-name{font-family:var(--inc-d);font-weight:700;color:#f8fafc}
 .inc-chat-role{font-family:var(--inc-m);font-size:10px;color:#8b95a5}
-.inc-chat-ch{margin-left:auto;font-family:var(--inc-m);font-size:10px;color:#6264a7}
-.inc-chat-msg{margin:0;font-size:12px;line-height:1.35;color:#e2e8f0}
-@keyframes inc-pop-in{from{opacity:0;transform:translateX(-18px) scale(.97)}to{opacity:1;transform:translateX(0) scale(1)}}
+.inc-chat-ch{display:none}
+.inc-chat-msg{margin:0;font-size:12px;line-height:1.3;color:#cbd5e1}
+@keyframes inc-pop-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 
 /* Result & Debrief */
 .inc-result-wrap{max-width:680px;margin:14px auto 0;gap:14px}
@@ -217,7 +218,6 @@
   .inc-debrief-beat{grid-template-columns:1fr;gap:3px}
   .inc-result-actions{flex-direction:column}
   .inc-result-actions .inc-btn{width:100%}
-  .inc-chat-popups{top:54px;right:10px;left:10px;width:auto}
-  .inc-chat-toast{padding:8px 10px}
+  .inc-chat-toast{padding:7px 9px}
 }
 @media (prefers-reduced-motion:reduce){.inc-btn,.inc-option-btn,.inc-spark-dot,.inc-chat-toast{transition:none!important;animation:none!important}}

@@ -95,7 +95,7 @@ export const PHASE_EVENTS = {
   complaintText: '1 customer complaint: card declined at checkout'
 };
 
-export const BOOT_LOG = `[P1 ALERT · 03:04:01Z] payments-api checkout_success < 99.0% (europe-west1)
+export const BOOT_LOG = `[P1 · 03:04:01Z] payments-api success < 99.0% (europe-west1)
 03:04:02Z level=error msg="gateway charge failed" code=502 upstream_status=401 latency=41ms
 03:04:02Z level=warn  msg="retry scheduled" attempt=2/4 backoff=250ms
 03:04:04Z level=info  msg="circuit breaker state=half-open upstream=gateway"

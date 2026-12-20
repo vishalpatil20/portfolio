@@ -154,13 +154,13 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function renderSharePngDataUrl({ score, bandTitle, resolved, elapsed, commands }) {
-  if (typeof document === 'undefined') return '';
+function renderShareCanvas({ score, bandTitle, resolved, elapsed, commands }) {
+  if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 2400;
   canvas.height = 1260;
   const ctx = canvas.getContext && canvas.getContext('2d');
-  if (!ctx) return '';
+  if (!ctx) return null;
 
   ctx.scale(2, 2);
   const mono = '"JetBrains Mono", ui-monospace, monospace';
@@ -169,7 +169,7 @@ function renderSharePngDataUrl({ score, bandTitle, resolved, elapsed, commands }
   const rightX = 1200 - pad;
   const bandColor = score >= 800 ? '#4ade80' : score >= 600 ? '#38bdf8' : score >= 400 ? '#fbbf24' : '#f87171';
 
-  // 1. Background
+  // 1. Background (no external or DOM images drawn -> canvas stays untainted)
   ctx.fillStyle = '#07090e';
   ctx.fillRect(0, 0, 1200, 630);
 
@@ -233,17 +233,39 @@ function renderSharePngDataUrl({ score, bandTitle, resolved, elapsed, commands }
   ctx.fillText('Vishal B Patil', rightX, 596);
   ctx.textAlign = 'left';
 
-  return canvas.toDataURL('image/png');
+  return canvas;
 }
 
-function triggerShareDownload(dataUrl, score) {
-  if (!dataUrl || typeof document === 'undefined') return;
+function triggerAnchorDownload(href, score, revokeLater = false) {
+  if (!href || typeof document === 'undefined') return;
   const a = document.createElement('a');
-  a.href = dataUrl;
+  a.href = href;
   a.download = `incident-03-04-${score}.png`;
+  a.rel = 'noopener';
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  a.remove();
+  setTimeout(() => {
+    a.remove();
+    if (revokeLater && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(href);
+    }
+  }, 1500);
+}
+
+function downloadShareCanvas(canvas, score) {
+  if (!canvas) return;
+  if (typeof canvas.toBlob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        triggerAnchorDownload(canvas.toDataURL('image/png'), score, false);
+        return;
+      }
+      triggerAnchorDownload(URL.createObjectURL(blob), score, true);
+    }, 'image/png');
+  } else if (typeof canvas.toDataURL === 'function') {
+    triggerAnchorDownload(canvas.toDataURL('image/png'), score, false);
+  }
 }
 
 function parseKubectl(tokens) {
@@ -402,7 +424,7 @@ export function initIncidentGame(rootEl) {
         addTimer(() => tile.classList.remove('inc-is-speaking'), 3000);
       }
     }
-    const maxVisible = (typeof window !== 'undefined' && (window.innerWidth || 1280) <= 640) ? 2 : 3;
+    const maxVisible = 1;
     while (dom.chatPopups.children && dom.chatPopups.children.length >= maxVisible) {
       dom.chatPopups.children[0].remove();
     }
@@ -548,13 +570,14 @@ export function initIncidentGame(rootEl) {
 <div class="inc-tb-right">
 <span class="inc-tb-pill" aria-hidden="true">People · 9</span>
 <span class="inc-tb-pill" aria-hidden="true">Chat <span class="inc-tb-badge" id="inc-chat-badge">0</span></span>
-<button type="button" class="inc-tb-leave" id="inc-leave-btn" aria-label="Leave incident call">Leave</button>
+<button type="button" class="inc-tb-leave" id="inc-leave-btn" aria-label="Back to Home">Back</button>
 </div>
 </div>
 <div class="inc-alert-bar" id="inc-alert-bar" hidden></div>
 <div class="inc-teams-stage">
 <div class="inc-main-col">
 <div class="inc-dash-grid" id="inc-dash-grid" aria-label="Service telemetry"></div>
+<div class="inc-chat-popups" id="inc-chat-popups" aria-live="off"></div>
 <div class="inc-workspace">
 <div class="inc-terminal-wrap">
 <div class="inc-terminal">
@@ -587,7 +610,6 @@ ${warRoomTiles}
 <div class="inc-wr-more" aria-hidden="true">+5 others in bridge</div>
 </aside>
 </div>
-<div class="inc-chat-popups" id="inc-chat-popups" aria-live="off"></div>
 </div>`;
 
     const q = (sel) => rootEl.querySelector(sel);
@@ -1067,15 +1089,15 @@ ${debriefHtml}
         elapsed: elapsedForCard,
         commands: run.validCommands
       };
-      let cachedShareUrl = '';
+      let cachedCanvas = null;
       if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
         document.fonts.ready.then(() => {
-          if (state === 'result') cachedShareUrl = renderSharePngDataUrl(sharePayload);
+          if (state === 'result') cachedCanvas = renderShareCanvas(sharePayload);
         }).catch(() => {});
       }
       dlBtn.addEventListener('click', () => {
-        const url = cachedShareUrl || renderSharePngDataUrl(sharePayload);
-        triggerShareDownload(url, finalScore);
+        const canvas = cachedCanvas || renderShareCanvas(sharePayload);
+        downloadShareCanvas(canvas, finalScore);
       });
     }
 

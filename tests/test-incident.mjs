@@ -94,7 +94,7 @@ assert(rootEl.querySelectorAll('.inc-case-row').length === 2, 'Case file strip s
 assert(rootEl.querySelectorAll('.inc-wr-tile').length === 3, 'War room strip renders 3 tiles (RS, MK, AV)');
 assert(rootEl.querySelector('.inc-wr-line').textContent === 'Reproducing on my side.', 'War room starts in state 1');
 assert(rootEl.querySelectorAll('.inc-metric-card').length === 6, 'Dashboard renders 6 telemetry panels');
-assert(rootEl.querySelector('#inc-term-out').textContent.includes('[P1 ALERT'), 'Terminal pre-populates with P1 alert and boot logs');
+assert(rootEl.querySelector('#inc-term-out').textContent.includes('[P1 ·'), 'Terminal pre-populates with shortened P1 alert and boot logs');
 assert(rootEl.querySelector('#inc-rc-status').textContent === 'wrong pick: -10s', 'Root cause header labels -10s time penalty');
 assert(!rootEl.textContent.includes('Last try'), 'Never shows "Last try" copy');
 assert(rootEl.querySelectorAll('#inc-chat-popups .inc-chat-toast').length >= 1, 'Live Teams/Slack war-room popup fires on Start');
