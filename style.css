@@ -1322,7 +1322,10 @@ body.portal-open .site-header {
 
   .gh-heatmap-card { padding: 14px; }
   .gh-heatmap-header { margin-bottom: 10px; gap: 6px; }
-  .gh-heatmap-scroll { -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .gh-heatmap-scroll { overflow-x: hidden; padding-bottom: 2px; }
+  .gh-heatmap-inner { min-width: 0; width: 100%; }
+  .gh-months-row,
+  .gh-heatmap-grid { gap: 2.5px; }
   .gh-hover-readout { display: none; }
 
   .socials-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

@@ -95,7 +95,7 @@ assert(rootEl.querySelectorAll('.inc-wr-tile').length === 3, 'War room strip ren
 assert(rootEl.querySelector('.inc-wr-line').textContent === 'Reproducing on my side.', 'War room starts in state 1');
 assert(rootEl.querySelectorAll('.inc-metric-card').length === 6, 'Dashboard renders 6 telemetry panels');
 assert(rootEl.querySelector('#inc-term-out').textContent.includes('[P1 ALERT'), 'Terminal pre-populates with P1 alert and boot logs');
-assert(rootEl.querySelector('#inc-rc-status').textContent === 'wrong pick: -20s', 'Root cause header labels time penalty');
+assert(rootEl.querySelector('#inc-rc-status').textContent === 'wrong pick: -10s', 'Root cause header labels -10s time penalty');
 assert(!rootEl.textContent.includes('Last try'), 'Never shows "Last try" copy');
 assert(rootEl.querySelectorAll('#inc-chat-popups .inc-chat-toast').length >= 1, 'Live Teams/Slack war-room popup fires on Start');
 
@@ -144,12 +144,12 @@ assert(out.includes('incident: command not found: foo-typo. Type help for the co
 out = runCmd('kubectl rollout restart deploy/payments-api');
 assert(rootEl.dataset.state === 'running' && out.includes('Declare the root cause first'), 'rollout restart requires root cause first');
 
-// Wrong root cause costs -20s, -100 pts, keeps running
+// Wrong root cause costs -10s, -100 pts, keeps running
 const rcA = rootEl.querySelector('button[data-rc="A"]');
 rcA.dispatchEvent(new window.Event('click'));
 assert(rootEl.dataset.state === 'running', 'Wrong pick keeps run active');
-assert(rootEl.querySelector('#inc-rc-feedback').textContent === 'Not it (-20s, -100 pts). Keep going.', 'Wrong pick shows -20s feedback');
-assert(rootEl.querySelector('#inc-clock').textContent === '40s', 'Wrong pick deducts 20s from clock (60s -> 40s)');
+assert(rootEl.querySelector('#inc-rc-feedback').textContent === 'Not it (-10s, -100 pts). Keep going.', 'Wrong pick shows -10s feedback');
+assert(rootEl.querySelector('#inc-clock').textContent === '50s', 'Wrong pick deducts 10s from clock (60s -> 50s)');
 
 // Scale to zero updates both dashboard & case-file strip
 runCmd('kubectl scale deploy/payments-api --replicas=0');
@@ -178,16 +178,14 @@ assert(rootEl.dataset.state === 'result', 'Unverified B->2 finishes');
 assert(rootEl.textContent.includes('600/1000') && !rootEl.textContent.includes('Principal on-call'), 'Unverified run gets no +400 bonus');
 assert(rootEl.querySelector('.inc-debrief') === null, 'Debrief panel absent on unverified solve');
 
-// 3 wrong picks (-20s x 3 = -60s) -> ends ONLY via timeout path, no Debrief, no "3 wrong diagnoses"
+// 3 wrong picks (-10s x 3 = -30s) -> leaves 30s, keeps running so player can still pick B!
 rootEl.querySelector('#inc-replay-btn').dispatchEvent(new window.Event('click'));
+assert(!rootEl.textContent.includes('europe-west1') && !rootEl.textContent.includes('primary on-call'), 'Briefing matches CASE_FILE (no Region/Paging mismatch)');
 rootEl.querySelector('#inc-start-btn').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('button[data-rc="A"]').dispatchEvent(new window.Event('click'));
 rootEl.querySelector('button[data-rc="C"]').dispatchEvent(new window.Event('click'));
-assert(rootEl.dataset.state === 'running' && rootEl.querySelector('#inc-clock').textContent === '20s', 'Two wrong picks leave 20s and keep running');
 rootEl.querySelector('button[data-rc="D"]').dispatchEvent(new window.Event('click'));
-assert(rootEl.dataset.state === 'result', 'Third wrong pick (-60s total) triggers clock-out timeout');
-assert(rootEl.textContent.includes('Timed out') && !rootEl.textContent.includes('3 wrong diagnoses'), 'Clock-out uses standard timeout card');
-assert(rootEl.querySelector('.inc-debrief') === null && !rootEl.textContent.includes('key v4'), 'Timeout card has no debrief and hides root cause');
+assert(rootEl.dataset.state === 'running' && rootEl.querySelector('#inc-clock').textContent === '30s', 'Three wrong picks deduct 30s and keep run active');
 
 // Close overlay -> resets to idle
 overlay.classList.remove('is-active');

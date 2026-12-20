@@ -154,16 +154,13 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-async function downloadShareImage({ score, bandTitle, resolved, elapsed, commands }) {
-  if (typeof document === 'undefined') return;
-  if (document.fonts && document.fonts.ready) {
-    try { await document.fonts.ready; } catch (_) {}
-  }
+function renderSharePngDataUrl({ score, bandTitle, resolved, elapsed, commands }) {
+  if (typeof document === 'undefined') return '';
   const canvas = document.createElement('canvas');
   canvas.width = 2400;
   canvas.height = 1260;
   const ctx = canvas.getContext && canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return '';
 
   ctx.scale(2, 2);
   const mono = '"JetBrains Mono", ui-monospace, monospace';
@@ -236,8 +233,13 @@ async function downloadShareImage({ score, bandTitle, resolved, elapsed, command
   ctx.fillText('Vishal B Patil', rightX, 596);
   ctx.textAlign = 'left';
 
+  return canvas.toDataURL('image/png');
+}
+
+function triggerShareDownload(dataUrl, score) {
+  if (!dataUrl || typeof document === 'undefined') return;
   const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png');
+  a.href = dataUrl;
   a.download = `incident-03-04-${score}.png`;
   document.body.appendChild(a);
   a.click();
@@ -507,7 +509,7 @@ export function initIncidentGame(rootEl) {
 <p class="inc-briefing-sub">${BRIEFING_COPY.subtitle}</p>
 <p class="inc-briefing-body">${BRIEFING_COPY.lead}</p>
 <p class="inc-briefing-body">${BRIEFING_COPY.sublead}</p>
-<div class="inc-pager-meta"><span>europe-west1</span><span>6 pods · GKE</span><span>primary on-call: you</span></div>
+<div class="inc-pager-meta">${CASE_FILE.map((r) => `<span>${r.label}: ${r.value}</span>`).join('')}</div>
 <button type="button" class="inc-btn inc-btn-primary inc-btn-block" id="inc-start-btn">${BRIEFING_COPY.cta}</button>
 </div>
 </div>`;
@@ -567,7 +569,7 @@ export function initIncidentGame(rootEl) {
 </div>
 <section class="inc-decision" aria-label="Incident declaration">
 <div class="inc-decision-block">
-<div class="inc-decision-head"><h3 class="inc-decision-title">1. Root cause</h3><span class="inc-decision-hint" id="inc-rc-status">wrong pick: -20s</span></div>
+<div class="inc-decision-head"><h3 class="inc-decision-title">1. Root cause</h3><span class="inc-decision-hint" id="inc-rc-status">wrong pick: -10s</span></div>
 <div class="inc-option-list" id="inc-rc-list">${rcButtons}</div>
 <p class="inc-feedback" id="inc-rc-feedback" aria-live="polite"></p>
 </div>
@@ -883,10 +885,10 @@ ${warRoomTiles}
       if (firstFix && typeof firstFix.focus === 'function') firstFix.focus();
     } else {
       run.wrongRootCauseCount += 1;
-      run.penaltySec += 20;
+      run.penaltySec += 10;
       btn.disabled = true;
       btn.classList.add('inc-is-wrong');
-      dom.rcFeedback.textContent = 'Not it (-20s, -100 pts). Keep going.';
+      dom.rcFeedback.textContent = 'Not it (-10s, -100 pts). Keep going.';
       dom.rcFeedback.className = 'inc-feedback inc-status-fail';
       pushChatPopup(WAR_ROOM_REACTIONS.wrongPick);
       updateClock();
@@ -1058,14 +1060,22 @@ ${debriefHtml}
     }
 
     if (dlBtn) {
+      const sharePayload = {
+        score: finalScore,
+        bandTitle: band.title,
+        resolved,
+        elapsed: elapsedForCard,
+        commands: run.validCommands
+      };
+      let cachedShareUrl = '';
+      if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+        document.fonts.ready.then(() => {
+          if (state === 'result') cachedShareUrl = renderSharePngDataUrl(sharePayload);
+        }).catch(() => {});
+      }
       dlBtn.addEventListener('click', () => {
-        downloadShareImage({
-          score: finalScore,
-          bandTitle: band.title,
-          resolved,
-          elapsed: elapsedForCard,
-          commands: run.validCommands
-        });
+        const url = cachedShareUrl || renderSharePngDataUrl(sharePayload);
+        triggerShareDownload(url, finalScore);
       });
     }
 

@@ -276,16 +276,18 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderGitHubHeatmap(contributions, total) {
     if (!ghGrid || !Array.isArray(contributions) || contributions.length === 0) return;
 
-    const recent = contributions.slice(-371);
+    const isMobile = typeof window !== 'undefined' && (window.innerWidth || 1280) <= 768;
+    const maxDays = isMobile ? 140 : 371;
+    const recent = contributions.slice(-maxDays);
     const weeksCount = Math.ceil(recent.length / 7);
-    ghGrid.style.gridTemplateColumns = `repeat(${weeksCount}, minmax(10px, 1fr))`;
+    ghGrid.style.gridTemplateColumns = `repeat(${weeksCount}, minmax(0, 1fr))`;
 
     if (ghTotalCount && typeof total === 'number') {
       ghTotalCount.textContent = `${total} contributions in the last year`;
     }
 
     if (ghMonthsRow) {
-      ghMonthsRow.style.gridTemplateColumns = `repeat(${weeksCount}, minmax(10px, 1fr))`;
+      ghMonthsRow.style.gridTemplateColumns = `repeat(${weeksCount}, minmax(0, 1fr))`;
       ghMonthsRow.innerHTML = '';
       let lastMonth = -1;
       for (let w = 0; w < weeksCount; w++) {
@@ -320,14 +322,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (useFrag) ghGrid.appendChild(target);
 
-    if (ghScroll && ghScroll.scrollWidth > ghScroll.clientWidth) {
+    if (ghScroll && !isMobile && ghScroll.scrollWidth > ghScroll.clientWidth) {
       ghScroll.scrollLeft = ghScroll.scrollWidth;
     }
   }
 
   if (ghGrid) {
-    const seed = buildSeedContributions();
-    renderGitHubHeatmap(seed.contributions, seed.total);
+    let lastGhData = buildSeedContributions();
+    let lastGhMobile = typeof window !== 'undefined' && (window.innerWidth || 1280) <= 768;
+    renderGitHubHeatmap(lastGhData.contributions, lastGhData.total);
+
+    window.addEventListener('resize', () => {
+      const nowMobile = (window.innerWidth || 1280) <= 768;
+      if (nowMobile !== lastGhMobile) {
+        lastGhMobile = nowMobile;
+        renderGitHubHeatmap(lastGhData.contributions, lastGhData.total);
+      }
+    }, { passive: true });
 
     ghGrid.addEventListener('mouseover', (e) => {
       const cell = e.target.closest ? e.target.closest('.gh-cell') : null;
@@ -354,7 +365,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const total = data.total && typeof data.total.lastYear === 'number'
               ? data.total.lastYear
               : data.contributions.reduce((acc, d) => acc + (d.count || 0), 0);
-            renderGitHubHeatmap(data.contributions, total);
+            lastGhData = { total, contributions: data.contributions };
+            renderGitHubHeatmap(lastGhData.contributions, lastGhData.total);
           }
         })
         .catch(() => {});
