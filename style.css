@@ -341,7 +341,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; background: none
 
 /* HERO (Compact Proportion — Portrait + GitHub Heatmap Fit in 1 Screen) ---- */
 .hero-section {
-  min-height: calc(100vh - 58px);
+  min-height: min(calc(100vh - 58px), 760px);
   display: flex;
   align-items: center;
   padding: 28px 0 36px;
@@ -418,6 +418,33 @@ button { font-family: inherit; color: inherit; cursor: pointer; background: none
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.avatar-world-tag {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(7, 9, 14, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: center;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.hero-avatar-card:hover .avatar-world-tag {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(7, 9, 14, 0.88);
 }
 
 .avatar-pop-badge {
@@ -615,16 +642,16 @@ button { font-family: inherit; color: inherit; cursor: pointer; background: none
 .social-tile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 10px 10px;
   border-radius: var(--radius-md);
   text-align: left;
   min-width: 0;
 }
 
 .social-tile-icon {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
@@ -637,7 +664,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; background: none
 
 .cli-prompt {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--accent);
 }
@@ -658,7 +685,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; background: none
 
 .social-tile-handle {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1203,7 +1230,7 @@ body.portal-open .site-header {
 
 .footer-wordmark {
   margin: 0;
-  font-size: clamp(3.2rem, 13.5vw, 11.5rem);
+  font-size: clamp(2.35rem, 13vw, 11.5rem);
   line-height: 0.96;
   letter-spacing: -0.04em;
   color: var(--text-primary);

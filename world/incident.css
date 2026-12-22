@@ -5,6 +5,12 @@
 #portal-world:has(#incident-game) .portal-content{width:100%;max-width:1280px;text-align:left;display:flex;flex-direction:column;align-items:stretch;gap:6px}
 #portal-world:has(#incident-game) .portal-eyebrow{margin-bottom:0;align-self:flex-start;font-family:var(--font-mono,'JetBrains Mono',ui-monospace,monospace);color:#38bdf8}
 #portal-world:has(#incident-game) .portal-exit-btn{align-self:center;margin-top:8px}
+#portal-world:has(#incident-game[data-state="running"]),
+#portal-world:has(#incident-game[data-state="resolving"]){padding-top:12px}
+#portal-world:has(#incident-game[data-state="running"]) .portal-topbar,
+#portal-world:has(#incident-game[data-state="resolving"]) .portal-topbar,
+#portal-world:has(#incident-game[data-state="running"]) .portal-eyebrow,
+#portal-world:has(#incident-game[data-state="resolving"]) .portal-eyebrow,
 #portal-world:has(#incident-game[data-state="running"]) .portal-exit-btn,
 #portal-world:has(#incident-game[data-state="resolving"]) .portal-exit-btn,
 #portal-world:has(#incident-game[data-state="result"]) .portal-exit-btn{display:none}
@@ -200,9 +206,11 @@
 }
 @media (max-width:640px){
   #portal-world:has(#incident-game){padding:48px 12px 24px}
+  #portal-world:has(#incident-game[data-state="running"]),
+  #portal-world:has(#incident-game[data-state="resolving"]){padding:0 12px 24px}
   .inc-briefing{margin:12px auto 8px}
   .inc-briefing-inner{padding:18px}
-  .inc-teams-bar{position:sticky;top:0;z-index:6;padding:7px 10px;box-shadow:0 8px 20px rgba(0,0,0,.55)}
+  .inc-teams-bar{position:sticky;top:0;z-index:8;margin:0 -12px;padding:8px 12px;border-radius:0;border-left:0;border-right:0;border-top:0;background:#14171f;box-shadow:0 8px 20px rgba(0,0,0,.65)}
   .inc-tb-title,.inc-case-row:nth-child(n+2),.inc-tb-pill{display:none}
   .inc-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .inc-metric-card{padding:8px 10px}

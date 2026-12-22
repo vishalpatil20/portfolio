@@ -992,8 +992,8 @@ ${warRoomTiles}
         : 'Upstream credential rejection (unverified — inspect logs or curl gateway for +400)';
 
     const shareQuote = resolved
-      ? `I resolved the payments-api outage in ${elapsedForCard}s with ${cmdLabel}. ${finalScore}/1000 (${band.title}). Play it: myvkserver.online`
-      : `I couldn't stop the payments-api outage in 60s. 0/1000. Play it: myvkserver.online`;
+      ? `I resolved the payments-api outage in ${elapsedForCard}s with ${cmdLabel}. ${finalScore}/1000 (${band.title}). Play it: myvkserver.online/world`
+      : `I couldn't stop the payments-api outage in 60s. 0/1000. Play it: myvkserver.online/world`;
 
     const destructiveHtml = run.destructiveCount > 0
       ? `<p class="inc-result-warning">${DESTRUCTIVE_WARNING}</p>`

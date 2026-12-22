@@ -15,21 +15,24 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1. THEME MANAGEMENT (DARK & LIGHT)
   // --------------------------------------------------------------------------
   const themeToggleBtn = document.getElementById('theme-toggle');
+  const themeColorMeta = document.getElementById('meta-theme-color');
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', theme === 'light' ? '#fafafa' : '#07090e');
+    }
+  }
 
   function initTheme() {
     const savedTheme = localStorage.getItem('theme_preference');
-    if (savedTheme) {
-      document.documentElement.setAttribute('data-theme', savedTheme);
-    } else {
-      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-      document.documentElement.setAttribute('data-theme', prefersLight ? 'light' : 'dark');
-    }
+    applyTheme(savedTheme === 'light' ? 'light' : 'dark');
   }
 
   function toggleTheme() {
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', nextTheme);
+    applyTheme(nextTheme);
     localStorage.setItem('theme_preference', nextTheme);
   }
 
@@ -201,6 +204,9 @@ document.addEventListener('DOMContentLoaded', () => {
       portalWorld.classList.add('hidden');
       portalWorld.classList.remove('is-closing');
       portalCloseTimer = null;
+      if (window.location && (window.location.hash === '#world' || window.location.hash === '#incident') && window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
       if (avatarTrigger && typeof avatarTrigger.focus === 'function') {
         avatarTrigger.focus({ preventScroll: true });
       }
@@ -224,6 +230,14 @@ document.addEventListener('DOMContentLoaded', () => {
       closePortalWorld();
     }
   });
+
+  if (typeof window !== 'undefined' && window.location) {
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    if (hash === '#world' || hash === '#incident' || search.indexOf('world=1') !== -1) {
+      openPortalWorld();
+    }
+  }
 
   // --------------------------------------------------------------------------
   // 5. LIVE GITHUB CONTRIBUTION HEATMAP & NPX CLI COPY
