@@ -386,6 +386,32 @@ button { font-family: inherit; color: inherit; cursor: pointer; background: none
   line-height: 1.62;
 }
 
+.hero-resume-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.hero-resume-btn {
+  padding: 9px 18px;
+  font-size: 13.5px;
+  border-radius: 9999px;
+}
+
+.hero-resume-view {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: color 150ms ease;
+}
+
+.hero-resume-view:hover {
+  color: var(--accent);
+}
+
 /* Right Hero Panel (Clean Framed Anime Portrait) */
 .hero-avatar-card {
   position: relative;
