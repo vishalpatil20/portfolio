@@ -400,18 +400,6 @@ button { font-family: inherit; color: inherit; cursor: pointer; background: none
   border-radius: 9999px;
 }
 
-.hero-resume-view {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  transition: color 150ms ease;
-}
-
-.hero-resume-view:hover {
-  color: var(--accent);
-}
-
 /* Right Hero Panel (Clean Framed Anime Portrait) */
 .hero-avatar-card {
   position: relative;
